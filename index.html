@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
+<script id="gd-format">/* v2026.10.146 · Standar App Hermawan K-002: SATU format uang tampilan "Rp 1,250,000,-" (minus "-Rp 1,250,000,-"). Ekspor Excel tetap angka murni. */function gdRp(n,o){var v=Math.round(Number(n)||0),t='Rp '+Math.abs(v).toLocaleString('en-US')+',-';if(v<0)return o&&o.kurung?'('+t+')':'-'+t;return t}</script>
 <script id="p117-odoo-awal">/* v2026.10.144 (DN-119): tema bawaan "goodang" (di atas struktur Odoo) · Odoo & Klasik tetap bisa dipilih */try{var t_=localStorage.getItem('p117_tema')||'goodang';if(t_!=='klasik')document.documentElement.classList.add('p117-odoo');if(t_==='goodang')document.documentElement.classList.add('p123-gd');if(localStorage.getItem('p123_bantuan')!=='tampil')document.documentElement.classList.add('p123-ringkas')}catch(e){document.documentElement.classList.add('p117-odoo','p123-gd','p123-ringkas')}</script>
 <meta charset="UTF-8">
 <style id="p90-pra">
@@ -94,7 +95,7 @@
 (function () {
   'use strict';
   if (window.omxAnalitik) return;
-  var VERSI = 'v2026.10.145';
+  var VERSI = 'v2026.10.146';
   var URL_CADANGAN = 'https://cjqkllvcagrokswcesyp.supabase.co/functions/v1/goodang';
   // v2026.10.110 (Paket 90): dikirim tiap 20 menit / 200 catatan (dulu 5 menit / 50) - catatan tetap aman di IndexedDB, hemat panggilan server
   var KIRIM_TIAP_MS = 20 * 60000, KIRIM_TIAP_JUMLAH = 200, MAKS_ANTRE = 20000, SESI_DIAM_MS = 30 * 60000;
@@ -10786,7 +10787,7 @@ body > .log-tindakan { bottom: calc(14px + env(safe-area-inset-bottom, 0px)); ri
                   <option value="AnterAja">AnterAja</option><option value="Wahana Express">Wahana Express</option>
                   <option value="Ninja Van">Ninja Van</option><option value="TIKI">TIKI</option><option value="Pos Indonesia">Pos Indonesia</option>
                   <option value="GoSend">GoSend</option><option value="Grab">Grab</option><option value="Lalamove">Lalamove</option>
-                  <option value="Kurir Toko">Kurir Toko</option><option value="Ambil Sendiri">Ambil Sendiri</option><option value="Lainnya">Lainnya</option>
+                  <option value="Kurir Toko">Kurir Toko</option><option value="Ambil Sendiri">Ambil Sendiri di Toko</option><option value="Lainnya">Lainnya</option>
                 </select>
                 <div class="wpb-lampau-info" id="wp-b-lampau-wrap" hidden><span class="oi oi-calendar" aria-hidden="true"></span> Terdeteksi otomatis dari tanggal: <b>penjualan lampau</b> <span id="wp-b-lampau-tgl"></span> - status langsung Selesai, omzet, HPP &amp; stok dicatat di tanggal tersebut.</div>
               </div>
@@ -27020,12 +27021,7 @@ function finInit() {
 }
 
 /* ---------- Format angka ---------- */
-function fin2Rp(n, opsi) {
-  const v = Math.round(Number(n) || 0);
-  const teks = 'Rp ' + Math.abs(v).toLocaleString('id-ID');
-  if (v < 0) return (opsi && opsi.kurung) ? '(' + teks + ')' : '−' + teks;
-  return teks;
-}
+function fin2Rp(n, opsi) { return gdRp(n, opsi); } // v2026.10.146 (K-002)
 function fin2RpSingkat(n) {
   const v = Number(n) || 0, a = Math.abs(v), t = v < 0 ? '−' : '';
   if (a >= 1e9) return t + (a / 1e9).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' M';
@@ -34215,7 +34211,7 @@ let hargaSkuSedangSimpan = new Set();
 /* ---------- Util angka ---------- */
 function hargaFmtAngka(n) { return Math.round(Number(n) || 0).toLocaleString('id-ID'); }
 // Format tampilan Rupiah standar modul Harga: "Rp. 166.700,-"
-function hargaFmtRp(n) { const v = Math.round(Number(n) || 0); return (v < 0 ? '-Rp. ' : 'Rp. ') + Math.abs(v).toLocaleString('id-ID') + ',-'; }
+function hargaFmtRp(n) { return gdRp(n); } // v2026.10.146 (K-002) - dulu "Rp. 166.700,-"
 function hargaFmtPersen(n) { return (Math.round((Number(n) || 0) * 100) / 100).toLocaleString('id-ID', { maximumFractionDigits: 2 }) + '%'; }
 function hargaTeksPersen(n) { return (Math.round((Number(n) || 0) * 100) / 100).toLocaleString('id-ID', { maximumFractionDigits: 2, useGrouping: false }); }
 
@@ -34458,32 +34454,72 @@ const HARGA_FEE_SIMULASI = {
 };
 const HARGA_MIN_WAJAR = 100; // sama dengan SYNC_HARGA_MIN_WAJAR di Code.gs
 
+/* v2026.10.146 (DN-261130-103117-747): SATU MESIN HARGA - dipakai Tabel lengkap (lama), Kelola Harga, kartu laba,
+   Produk Master & semua pemanggil hargaRekomendasiChannel. Dulu 2 rumus: tabel lama = margin di "Harga Default" lalu
+   dinaikkan potongan Parameter (tanpa ops/iklan nyata); Kelola Harga = tarif aktual + ops + iklan. Sekarang:
+     Harga = harga terkecil sehingga  laba bersih = target margin x harga jual,
+     laba bersih = harga - Harga Modal - potongan marketplace(harga) - iklan(harga) - biaya ops gudang
+   Potongan marketplace = urutan yang SAMA dengan Finance (Parameter >= 8% -> Laporan -> riset -> aktual -> standar).
+   Iklan & ops = baris Parameter bila diisi, selain itu rata-rata nyata dari Finance. Lalu dibulatkan KE ATAS
+   (psikologi harga ...900 / 9.900) - pembulatan tidak pernah menurunkan margin. */
+const P125H_STD = { shopee: 0.23, tiktok: 0.22, tokopedia: 0.22 };
+const P125H_LABEL = { parameter: 'Parameter Kalkulator', laporan: 'Laporan › Beban Penjualan', riset: 'riset tarif bulan ini', aktual: 'tarif aktual dana cair', standar: 'tarif standar marketplace' };
+function p125Psiko_(v) {
+  v = Math.ceil(Number(v) || 0); if (!(v > 0)) return 0;
+  const kand = [];
+  if (v < 100000) { const a = Math.floor(v / 1000) * 1000 + 900; kand.push(a, a + 1000); if (v < 10000) kand.push(Math.floor(v / 500) * 500 + 490); }
+  else if (v < 1000000) { const b = Math.floor(v / 10000) * 10000; kand.push(b + 4900, b + 9900, b + 14900); }
+  else { const c = Math.floor(v / 100000) * 100000; kand.push(c + 49000, c + 99000, c + 149000); }
+  return kand.filter(x => x >= v).sort((a, b) => a - b)[0] || v;
+}
+function p125HKonteks_() {
+  let K = (typeof P121 !== 'undefined' && P121.tarif) || null;
+  if (!K) { try { K = JSON.parse(localStorage.getItem('p125_harga_ctx') || 'null'); } catch (e) { K = null; } if (K && typeof P121 !== 'undefined') P121.tarif = K; }
+  return K || {};
+}
+function p125HBiaya_(g, param) {
+  const p = param || hargaParamDipakai(), K = p125HKonteks_(), x = (p && p[g]) || hargaGrupKosong(), iM = hargaIndexMarkup(x);
+  const aktif = a => (a || []).filter(b => Number(b.nominal) > 0).map(b => Object.assign({}, b));
+  const platform = aktif(x.biaya), promosi = aktif((x.promosi || []).filter((b, i) => i !== iM && b.peran !== 'markup')), ops = aktif(x.operasional);
+  const fees = []; let sumber = 'parameter', pctMp = 0;
+  if (g === 'default') fees.push(...platform, ...promosi);
+  else {
+    const S = K.sumber && K.sumber[g];
+    sumber = S && S.sumber ? S.sumber : (platform.length || promosi.length ? 'parameter' : 'standar');
+    if (sumber === 'parameter') { fees.push(...platform, ...promosi); pctMp = platform.concat(promosi).filter(b => b.tipe !== 'Rp').reduce((t, b) => t + Number(b.nominal) / 100, 0); }
+    else { pctMp = S ? Number(S.pct) || 0 : (P125H_STD[g] || 0.22); fees.push({ nama: 'Potongan ' + HARGA_GRUP_LABEL[g] + ' (' + P125H_LABEL[sumber] + ')', nominal: Math.round(pctMp * 10000) / 100, tipe: '%', maks: null, jenis: 'mp' }); }
+    if (!(sumber === 'parameter' && promosi.length) && Number(K.iklanPct) > 0) fees.push({ nama: 'Iklan (rata-rata nyata' + (K.bulan ? ' ' + K.bulan : '') + ')', nominal: Number(K.iklanPct), tipe: '%', maks: null, jenis: 'iklan' });
+  }
+  if (ops.length) fees.push(...ops);
+  else { const opsPcs = Math.round((Number(K.opsPerPesanan) || 0) / Math.max(1, Number(K.pcsPerPesanan) || 1)); if (opsPcs > 0) fees.push({ nama: 'Biaya ops gudang (rata-rata nyata per pcs)', nominal: opsPcs, tipe: 'Rp', maks: null, jenis: 'ops' }); }
+  return { fees, sumber, pctMp, g, label: P125H_LABEL[sumber] || sumber };
+}
+// 1 grup biaya -> rekomendasi (bentuk hasil sama dengan hargaHitungRekomendasiFees + info mesin)
+function p125HHitung_(g, hpp, marginPersen, param) {
+  const B = p125HBiaya_(g, param);
+  const r = hargaHitungRekomendasiFees(hpp, marginPersen, B.fees);
+  if (r.status !== 'ok') return Object.assign(r, { grup: g, sumber: B.sumber });
+  const h = Math.max(r.harga, p125Psiko_(r.harga)), b = hargaBiayaAktual(h, B.fees);
+  return { status: 'ok', harga: h, hargaRumus: r.harga, potongan: b.total, rincian: b.rincian, profit: h - hpp - b.total, margin: (h - hpp - b.total) / h, grup: g, sumber: B.sumber, sumberLabel: B.label, pctMp: B.pctMp, skema: HARGA_GRUP_LABEL[g] };
+}
+// Laba 1 harga jual dengan biaya yang sama persis dengan rekomendasi
+function p125HLaba_(g, harga, hpp, param) {
+  if (!(harga > 0)) return null;
+  const B = p125HBiaya_(g, param), b = hargaBiayaAktual(harga, B.fees), laba = harga - (Number(hpp) || 0) - b.total;
+  const mp = b.rincian.filter((x, i) => !B.fees[i] || (B.fees[i].jenis !== 'ops' && B.fees[i].jenis !== 'iklan' && !/operasional|ops gudang/i.test(x.nama))).reduce((t, x) => t + x.nilai, 0);
+  return { laba: Math.round(laba), margin: laba / harga, biaya: b.total, rincian: b.rincian, fee: { pct: mp / harga, sumber: B.label } };
+}
 function hargaRekomendasiDefault(hpp, marginPersen, p) {
-  const r = hargaHitungRekomendasiFees(hpp, marginPersen, hargaDaftarBiayaGrup('default', p));
+  const r = p125HHitung_('default', hpp, marginPersen, p);
   if (r.status === 'ok') { r.skema = HARGA_GRUP_LABEL.default; r.grup = 'default'; r.markup = null; r.tahap = 1; }
   return r;
 }
-
 function hargaRekomendasiChannel(chKey, hpp, marginPersen, param) {
   const p = param || hargaParamDipakai();
-  const rDef = hargaRekomendasiDefault(hpp, marginPersen, p);
-  if (chKey === 'default' || rDef.status !== 'ok') return rDef;   // channel ikut gagal kalau Default gagal
-  const naik = (g) => {
-    let fees = hargaDaftarBiayaGrup(g, p).filter(f => Number(f.nominal) > 0);
-    const simulasi = fees.length === 0;
-    if (simulasi) fees = HARGA_FEE_SIMULASI[g] || [];
-    const r = hargaHitungRekomendasiFees(rDef.harga, 0, fees); // dasar = Harga Default, margin sudah di Default
-    if (r.status !== 'ok') return r;
-    r.skema = HARGA_GRUP_LABEL[g]; r.grup = g; r.tahap = 2; r.simulasiFee = simulasi;
-    r.markup = hargaMarkupGrup(g, p);
-    r.dasarDefault = rDef.harga;
-    r.profit = r.harga - hpp - r.potongan;                    // profit bersih vs HPP (bukan vs Default)
-    r.coret = hargaHitungHargaCoret(r.harga, r.markup);      // Tahap 3
-    return r;
-  };
-  if (chKey !== 'tiktok') return naik(chKey);
-  const rT = naik('tiktok');
-  const rK = naik('tokopedia');
+  if (chKey === 'default') return hargaRekomendasiDefault(hpp, marginPersen, p);
+  const satu = g => { const r = p125HHitung_(g, hpp, marginPersen, p); if (r.status !== 'ok') return r; r.tahap = 2; r.simulasiFee = false; r.markup = hargaMarkupGrup(g, p); r.coret = hargaHitungHargaCoret(r.harga, r.markup); return r; };
+  if (chKey !== 'tiktok') return satu(chKey);
+  const rT = satu('tiktok'), rK = satu('tokopedia');
   if (rT.status !== 'ok') return rT;
   if (rK.status !== 'ok') return rK;
   return rK.harga > rT.harga ? rK : rT;                      // TikTok & Tokopedia: ambil yang aman di dua-duanya
@@ -35088,7 +35124,7 @@ function hargaHitungBaris(sku) {
           '✗ Belum sesuai rekomendasi - klik box untuk terapkan & simpan otomatis',
           `Rekomendasi: ${hargaFmtRp(r.harga)}`,
           nilaiFinal !== null ? `Harga saat ini: ${hargaFmtRp(nilaiFinal)}` : 'Harga saat ini: belum diset',
-          r.tahap === 1 ? `Rumus: HPP ${hargaFmtRp(hpp)} + margin ${hargaFmtPersen(marginDipakai)}` : `Rumus: Default ${hargaFmtRp(r.dasarDefault)} + admin ${hargaFmtRp(r.potongan)}`,
+          `Rumus (sama dengan Kelola Harga): laba bersih ${hargaFmtPersen(marginDipakai)} dari harga jual setelah potongan ${r.sumberLabel || 'marketplace'}, iklan & ops gudang · dibulatkan ke atas`, // v2026.10.146 (DN-747)
           r.tahap === 2 ? (coretRekom ? `Harga Coret: ${hargaFmtRp(coretRekom)} (+${r.markup.tipe === '%' ? hargaFmtPersen(r.markup.nominal) : hargaFmtRp(r.markup.nominal)})` : 'Harga Coret: markup belum diatur di Tab Parameter') : '',
           '────────────',
           hargaTooltipRincian(r)
@@ -53421,7 +53457,7 @@ function bukaKirimPesanan() {
 
   // Kurir Toko: No Resi otomatis sama dengan No Invoice (nggak ada resi kurir asli)
   const kurirSekarang = currentDetailOrder ? currentDetailOrder.kurir : '';
-  if (kurirSekarang === 'Kurir Toko' && currentDetailOrder) {
+  if ((kurirSekarang === 'Kurir Toko' || (typeof p125AmbilToko_ === 'function' && p125AmbilToko_(kurirSekarang))) && currentDetailOrder) { // v2026.10.146 (DN-981): Ambil Sendiri di Toko = logika Kurir Toko
     el('kirim-resi-input').value = currentDetailOrder.noInvoice;
   } else {
     el('kirim-resi-input').value = '';
@@ -55679,7 +55715,7 @@ setTimeout(function () {
    ===================================================================================== */
 
 /* ---------- Utilitas kecil ---------- */
-function omniRp_(n) { return 'Rp ' + Math.round(Number(n) || 0).toLocaleString('id-ID'); }
+function omniRp_(n) { return gdRp(n); } // v2026.10.146 (K-002)
 function omniTgl_(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function omniPesanErr_(err) { return String((err && err.message) || err || 'Gagal').replace(/^Error:\s*/, ''); }
 function omniBolehKeuangan_() { return !!(typeof currentUser !== 'undefined' && currentUser && (currentUser.isOwner || (currentUser.izin && currentUser.izin.buatInvoice))); }
@@ -57510,7 +57546,7 @@ function cnPaginasi(idWadah, hal, totalHal, jumlah, onGanti) {
 
 /* ---------- Utilitas ---------- */
 function omxEsc(v) { return escapeHtml(v == null ? '' : String(v)); }
-function omxRp(n) { return 'Rp ' + Math.round(Number(n) || 0).toLocaleString('id-ID'); }
+function omxRp(n) { return gdRp(n); } // v2026.10.146 (K-002)
 function omxTgl(d) { const x = d instanceof Date ? d : new Date(d); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); }
 function omxTglLabel(s) { const d = new Date(String(s) + 'T00:00:00'); return isNaN(d) ? omxEsc(s) : d.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' }); }
 function omxHexKeRgb(hex) {
@@ -59703,7 +59739,7 @@ async function mrkSelesaikanKirim() {
    (E) PENGIRIMAN - filter, rentang waktu, cari resi mendalam, kurir instan, tanda Kilat
    ===================================================================================== */
 function ovxEsc(v) { return escapeHtml(v == null ? '' : String(v)); }
-function ovxRp(n) { return 'Rp ' + Math.round(Number(n) || 0).toLocaleString('id-ID'); }
+function ovxRp(n) { return gdRp(n); } // v2026.10.146 (K-002)
 function ovxAngka(n) { return Math.round(Number(n) || 0).toLocaleString('id-ID'); }
 function ovxNorm(v) { return String(v == null ? '' : v).toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^0+/, ''); }
 function ovxGeserTgl(t, n) { const d = new Date(t + 'T12:00:00'); d.setDate(d.getDate() + n); return ovTglLokal(d); }
@@ -60893,7 +60929,7 @@ async function ccxCariMendalam(manual) {
 function omxEsc(v) { return (typeof escapeHtml === 'function') ? escapeHtml(v == null ? '' : String(v)) : String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 function omxToast(pesan, jenis) { try { if (typeof omniToast === 'function') return omniToast(pesan, jenis || 'info'); } catch (e) { } try { pgrToast(pesan); } catch (e) { } }
 function omxNamaStaff() { try { return (currentUser && (currentUser.nama || currentUser.email)) || ''; } catch (e) { return ''; } }
-function omxRp(n) { return 'Rp ' + Math.round(Number(n) || 0).toLocaleString('id-ID'); }
+function omxRp(n) { return gdRp(n); } // v2026.10.146 (K-002)
 function omxJam(ms) { const d = new Date(ms || Date.now()); const b = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']; const p = n => String(n).padStart(2, '0'); return `${p(d.getDate())} ${b[d.getMonth()]} ${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`; }
 function omxTandaiPerangkat() { document.documentElement.classList.toggle('omx-hp', omxPerangkat_() === 'hp'); }
 setInterval(omxTandaiPerangkat, 2000); setTimeout(omxTandaiPerangkat, 300);
@@ -89656,13 +89692,13 @@ function p101Qr_(teks) {
 }
 function p101LabelHtml_(o, p, i, n) {
   p = p || {};
-  const resi = p101Isi_(typeof wpResiStr === 'function' ? wpResiStr(o.noResi) : o.noResi);
+  const resi = p101Isi_(typeof wpResiStr === 'function' ? wpResiStr(o.noResi) : o.noResi) || (typeof p125TanpaResi_ === 'function' && p125TanpaResi_(o) ? String(o.noReferensi || o.noInvoice || '') : ''); // v2026.10.146 (DN-981): No Pesanan sebagai kode
   const nama = p101Isi_(p.nama) || p101Isi_(o.namaManual) || (o.tebak && o.tebak.nama) || p101Isi_(o.pembeli) || p101Isi_(o.namaTersamar) || '-';
   const hp = p101Isi_(p.hp) || p101Isi_(o.hpManual) || (o.tebak && o.tebak.hp) || p101Isi_(o.hpTersamar) || '-';
   const alamat = p101Isi_(p.alamat) || p101Isi_(o.alamatManual) || (o.tebak && o.tebak.alamat) || p101Isi_(o.alamatTersamar) || '-';
   const items = (p.items || []).filter(x => Number(x.qty) > 0);
   const qty = items.reduce((t, x) => t + (Number(x.qty) || 0), 0);
-  const kanal = p101LogoKanal_(o.sumber), kurir = p101Isi_(o.kurir) || '-', logoKurir = p101LogoKurir_(kurir), logoToko = p101LogoToko_(o.toko);
+  const kanal = p101LogoKanal_(o.sumber), kurir = (typeof p125AmbilToko_ === 'function' && p125AmbilToko_(o.kurir) ? 'Ambil Sendiri di Toko' : p101Isi_(o.kurir)) || '-', logoKurir = p101LogoKurir_(kurir), logoToko = p101LogoToko_(o.toko); // v2026.10.146 (DN-981)
   const isi = items.length ? items.slice(0, 7).map(x => `<tr><td class="q">${p101E(x.qty)}×</td><td>${p101E(x.nama || x.sku)}${x.variasi ? ' · ' + p101E(x.variasi) : ''}<small>${p101E(x.sku)}</small></td></tr>`).join('')
     + (items.length > 7 ? `<tr><td></td><td><i>+ ${items.length - 7} produk lain</i></td></tr>` : '')
     : `<tr><td></td><td>${p101E(p.ringkasProduk || o.produk || '-')}</td></tr>`;
@@ -89882,7 +89918,7 @@ wpGabunganRenderHalaman = window.wpGabunganRenderHalaman;
 const P102 = { meta: new WeakMap(), toastT: 0 };
 function p102E(s) { return escapeHtml(String(s == null ? '' : s)); }
 function p102A(s) { return pgrAttr(String(s == null ? '' : s)); }
-function p102Rp(n) { n = Math.round(Number(n) || 0); return (n < 0 ? '−' : '') + 'Rp ' + Math.abs(n).toLocaleString('id-ID'); }
+function p102Rp(n) { return gdRp(n); } // v2026.10.146 (K-002)
 function p102Isi_(x) { x = String(x == null ? '' : x).trim(); return x && x !== '-' && x !== '(tersamar)' ? x : ''; }
 
 /* ---------- Foto produk dari daftar produk ringan (sudah di-cache di HP / browser) ---------- */
@@ -97516,7 +97552,7 @@ async function p111KodeAmbilMuat_(daftar) {
 p101LabelHtml_ = function (o, p, i, n) {
   p = p || {};
   const isi_ = typeof p101Isi_ === 'function' ? p101Isi_ : (x => String(x || '').trim());
-  const resi = isi_(typeof wpResiStr === 'function' ? wpResiStr(o.noResi) : o.noResi);
+  const resi = isi_(typeof wpResiStr === 'function' ? wpResiStr(o.noResi) : o.noResi) || (typeof p125TanpaResi_ === 'function' && p125TanpaResi_(o) ? String(o.noReferensi || o.noInvoice || '') : ''); // v2026.10.146 (DN-981): Ambil Sendiri di Toko / Kurir Toko = No Pesanan sebagai kode
   // v2026.10.136 (DN-833): ambil data PALING LENGKAP (tanpa sensor) dari semua sumber; bila lengkap -> HP disensor sebagian
   // (UU 27/2022 PDP: data seperlunya untuk pengiriman). Nama & alamat tetap utuh agar kurir & staf gudang paham paket siapa.
   const calon = L => L.map(x => isi_(x)).filter(x => x && x !== '-');
@@ -97528,7 +97564,7 @@ p101LabelHtml_ = function (o, p, i, n) {
   const userPb = /\*/.test(nama) && (p.username || o.username) && !/^-$/.test(p.username || o.username) ? ' (@' + String(p.username || o.username).replace(/^@/, '') + ')' : '';
   const items = (p.items || []).filter(x => Number(x.qty) > 0);
   const qty = items.reduce((t, x) => t + (Number(x.qty) || 0), 0);
-  const kanal = p101LogoKanal_(o.sumber), kurir = isi_(o.kurir) || '', logoKurir = kurir ? p101LogoKurir_(kurir) : '', logoToko = p101LogoToko_(o.toko);
+  const kanal = p101LogoKanal_(o.sumber), kurir = (typeof p125AmbilToko_ === 'function' && p125AmbilToko_(o.kurir) ? 'Ambil Sendiri di Toko' : isi_(o.kurir)) || '', logoKurir = kurir ? p101LogoKurir_(kurir) : '', logoToko = p101LogoToko_(o.toko); // v2026.10.146 (DN-981)
   const prof = p111TokoProfil_(o.toko), namaToko = p101NamaToko_(o.toko);
   const hpToko = (typeof p107WaToko_ === 'function' && p107WaToko_(o.toko)) || String(prof.kontak || '').replace(/[^\d+\s-]/g, '').trim();
   const hpTokoTampil = hpToko ? String(hpToko).replace(/^62/, '+62 ').replace(/^0/, '0') : '';
@@ -99994,7 +100030,7 @@ const P113 = { aktif: false, tumpuk: [], hit: new Map(), mulai: 0, dalam: false,
    ===================================================================================== */
 const P115 = { kurir: {}, kurirMinta: new Set(), kurirT: 0, versi: 'v2026.10.136' };
 function p115E(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
-function p115Rp(n) { n = Number(n) || 0; return (n < 0 ? '−Rp ' : 'Rp ') + Math.abs(Math.round(n)).toLocaleString('id-ID'); }
+function p115Rp(n) { return gdRp(n); } // v2026.10.146 (K-002)
 // "20-Nov-2026 11:36:27" / "2026-11-20" / ms -> ms
 function p115Ms(v) {
   if (!v) return 0; if (typeof v === 'number') return v;
@@ -100133,7 +100169,7 @@ function p115SensorHp_(hp, o) {
 }
 
 /* ---------- DN-689 / DN-383: Daftar Pesanan - status Resi · Pembayaran · Transaksi + kurir ---------- */
-function p115KurirPendek_(k) { if (/kurir\s*toko/i.test(String(k || ''))) return 'KURIR TOKO'; /* v2026.10.140 (DN-663) */ return typeof p108KodeKurir_ === 'function' ? p108KodeKurir_(k) : String(k || '').split(/\s+/)[0]; }
+function p115KurirPendek_(k) { if (/kurir\s*toko/i.test(String(k || ''))) return 'KURIR TOKO'; if (typeof p125AmbilToko_ === 'function' && p125AmbilToko_(k)) return 'AMBIL SENDIRI DI TOKO'; /* v2026.10.146 (DN-981) */ /* v2026.10.140 (DN-663) */ return typeof p108KodeKurir_ === 'function' ? p108KodeKurir_(k) : String(k || '').split(/\s+/)[0]; }
 function p115KurirHtml_(o) {
   let k = String(o.kurir || '').trim(), tebak = false;
   if (!k || /^-$|lainnya/i.test(k)) { k = P115.kurir[o.noReferensi] || ''; }
@@ -100700,7 +100736,7 @@ const P117 = { versi: 'v2026.10.138', stokVersi: '' };
 // v2026.10.144 (DN-119): 3 tema - goodang (bawaan) · Odoo · Klasik
 const P123_TEMA_LABEL = { goodang: '🎨 Tema: goodang', odoo: '🎨 Tema: Odoo', klasik: '🎨 Tema: Klasik' };
 function p123TemaKini_() { let t = ''; try { t = localStorage.getItem('p117_tema') || ''; } catch (e) { } return /^(goodang|odoo|klasik)$/.test(t) ? t : 'goodang'; }
-function p123TemaTerapkan_(t) { document.documentElement.classList.toggle('p117-odoo', t !== 'klasik'); document.documentElement.classList.toggle('p123-gd', t === 'goodang'); }
+function p123TemaTerapkan_(t) { document.documentElement.classList.toggle('p117-odoo', t !== 'klasik'); document.documentElement.classList.toggle('p123-gd', t === 'goodang'); try { if (typeof p125LogoTema_ === 'function') p125LogoTema_(); } catch (e) { } /* v2026.10.146: logo gelap di menu samping terang */ }
 p123TemaTerapkan_(p123TemaKini_());
 function p117TemaGanti() {
   const urut = ['goodang', 'odoo', 'klasik'], t = urut[(urut.indexOf(p123TemaKini_()) + 1) % urut.length];
@@ -101092,7 +101128,7 @@ const P117_TUR_RINCI = {
 function p117Tampak_(e) { if (!e) return false; const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2 && getComputedStyle(e).visibility !== 'hidden'; }
 const P117Tur = {
   L: [], i: 0, opsi: {}, seq: 0, raf: 0, target: null,
-  mulai(L, opsi) { this.tutup(null, true); this.L = (L || []).filter(Boolean); this.i = 0; this.opsi = opsi || {}; if (!this.L.length) return; this.ke(0, true); },
+  mulai(L, opsi) { this.tutup(null, true); this.geser = null; this.L = (L || []).filter(Boolean); this.i = 0; this.opsi = opsi || {}; if (!this.L.length) return; this.ke(0, true); },
   tutup(cara, diam) {
     cancelAnimationFrame(this.raf); this.raf = 0; this.target = null; this.seq++;
     ['p117-tur', 'p117-tur-lubang'].forEach(id => { const w = el(id); if (w) w.remove(); });
@@ -101126,7 +101162,7 @@ const P117Tur = {
     let w = el('p117-tur');
     if (!w) { w = document.createElement('section'); w.id = 'p117-tur'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', this.opsi.judul || 'Panduan'); document.body.appendChild(w); }
     const n = this.L.length, akhir = this.i === n - 1;
-    w.innerHTML = `<header><span class="lencana">${escapeHtml(this.opsi.lencana || '✨ Yang baru')}</span><b>${escapeHtml(this.opsi.judul || '')}</b><button type="button" class="x" title="Tutup (Esc)" aria-label="Tutup" onclick="P117Tur.tutup('tutup')">✕</button></header>
+    w.innerHTML = `<header class="p125-pegang" title="Geser panduan ini untuk melihat bagian lain"><span class="p125-grip" aria-hidden="true"></span><span class="lencana">${escapeHtml(this.opsi.lencana || '✨ Yang baru')}</span><b>${escapeHtml(this.opsi.judul || '')}</b>${this.geser ? '<button type="button" class="p125-tur-pas" title="Kembalikan ke samping bagian yang disorot" onclick="P117Tur.lepasGeser()">⤢</button>' : ''}<button type="button" class="x" title="Tutup (Esc)" aria-label="Tutup" onclick="P117Tur.tutup('tutup')">✕</button></header>
       <div class="langkah">Langkah ${this.i + 1} dari ${n}</div>
       <div class="menu">${escapeHtml(s.menu || s.judul || 'Umum')}</div>
       ${s.teks ? `<p>${escapeHtml(s.teks)}${memuat && s.sorot ? ' <i class="memuat">membuka…</i>' : ''}</p>` : ''}
@@ -101146,14 +101182,16 @@ const P117Tur = {
     const ikut = () => { if (!el('p117-tur')) return; this.posisi(); this.raf = requestAnimationFrame(ikut); };
     this.posisi(); if (t) this.raf = requestAnimationFrame(ikut);
   },
+  lepasGeser() { this.geser = null; const w = el('p117-tur'); if (w) { w.classList.remove('p125-digeser'); const b = w.querySelector('.p125-tur-pas'); if (b) b.remove(); } this.posisi(); }, // v2026.10.146 (DN-512)
   posisi() {
     const w = el('p117-tur'), lb = el('p117-tur-lubang'), t = this.target; if (!w) return;
-    if (!t || !t.isConnected || !p117Tampak_(t)) { if (lb) lb.style.opacity = '0'; document.querySelectorAll('.p119-kaca').forEach(k => { k.style.width = '0px'; }); w.style.left = ''; w.style.top = ''; w.classList.add('bebas'); return; }
+    if (!t || !t.isConnected || !p117Tampak_(t)) { if (lb) lb.style.opacity = '0'; document.querySelectorAll('.p119-kaca').forEach(k => { k.style.width = '0px'; }); if (this.geser) { w.classList.remove('bebas'); w.style.left = Math.round(Math.min(Math.max(4, this.geser.x), innerWidth - w.offsetWidth - 4)) + 'px'; w.style.top = Math.round(Math.min(Math.max(4, this.geser.y), innerHeight - w.offsetHeight - 4)) + 'px'; return; } w.style.left = ''; w.style.top = ''; w.classList.add('bebas'); return; }
     const r = t.getBoundingClientRect(), pad = 6, vw = innerWidth, vh = innerHeight;
     const R = { l: Math.max(4, r.left - pad), t: Math.max(4, r.top - pad), r: Math.min(vw - 4, r.right + pad), b: Math.min(vh - 4, r.bottom + pad) };
     if (lb) Object.assign(lb.style, { opacity: '1', left: R.l + 'px', top: R.t + 'px', width: (R.r - R.l) + 'px', height: (R.b - R.t) + 'px' });
     document.querySelectorAll('.p119-kaca').forEach(k => { const z = { a: [0, 0, vw, R.t], b: [0, R.b, vw, vh - R.b], c: [0, R.t, R.l, R.b - R.t], d: [R.r, R.t, vw - R.r, R.b - R.t], e: [R.l, R.t, R.r - R.l, R.b - R.t] }[k.dataset.k]; Object.assign(k.style, { left: z[0] + 'px', top: z[1] + 'px', width: Math.max(0, z[2]) + 'px', height: Math.max(0, z[3]) + 'px' }); });
     w.classList.remove('bebas');
+    if (this.geser) { const gx = Math.min(Math.max(4, this.geser.x), innerWidth - w.offsetWidth - 4), gy = Math.min(Math.max(4, this.geser.y), innerHeight - w.offsetHeight - 4); w.style.left = Math.round(gx) + 'px'; w.style.top = Math.round(gy) + 'px'; w.classList.add('p125-digeser'); return; } // v2026.10.146 (DN-512): posisi pilihan Owner
     const cw = w.offsetWidth, ch = w.offsetHeight, jarak = 14;
     let x, y;
     if (vw - R.r >= cw + jarak + 8) { x = R.r + jarak; y = Math.min(Math.max(8, R.t), vh - ch - 8); }            // kanan
@@ -101824,7 +101862,7 @@ html.p69-rs #app-web .web-shell, html.p111-rs #app-web .web-shell { transition: 
 const P120 = { ring: {}, ringJalan: {}, ringGagal: {}, laba: {}, drill: null, resiF: '', prog: '', jadwal: {}, pola: null, gabung: {} };
 function p120E(s) { return escapeHtml(String(s == null ? '' : s)); }
 function p120A(s) { return typeof pgrAttr === 'function' ? pgrAttr(String(s == null ? '' : s)) : p120E(s); }
-function p120Rp(n) { const v = Math.round(Number(n) || 0); return (v < 0 ? '−' : '') + 'Rp ' + Math.abs(v).toLocaleString('id-ID'); }
+function p120Rp(n) { return gdRp(n); } // v2026.10.146 (K-002)
 function p120Jam(ms) { if (!ms) return '-'; const d = new Date(ms); return d.toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); }
 // Simpan cepat lokal (LRU kecil) - tampil instan, data tetap diperbarui dari server
 function p120Lru_(nama, maks) {
@@ -101910,7 +101948,7 @@ function p120IsiKpi_(A) {
     let s = el('p120-sumber'); if (!s) { s = document.createElement('div'); s.id = 'p120-sumber'; grid.insertAdjacentElement('beforebegin', s); }
     const umur = Date.now() - (A.diperbarui || 0), lama = umur > 45 * 60000;
     s.className = 'p120-sumber' + (lama ? ' lama' : '');
-    s.innerHTML = `✓ Angka = jumlah kartu "Perkiraan keuntungan bersih" ${n.toLocaleString('id-ID')} pesanan · diperbarui ${p120E(p120Jam(A.diperbarui))}${opsIk ? '' : ''} <button type="button" onclick="p120Buktikan('', '')">Buktikan per pesanan ↗</button>${typeof p121IkutHtml_ === 'function' ? p121IkutHtml_({ n: t.belumBayar, nilai: t.nilaiBelumBayar }, { n: t.batal, nilai: t.nilaiBatal }) : ''}`; // v2026.10.142
+    s.innerHTML = `✓ Angka = jumlah kartu "Perkiraan keuntungan bersih" ${n.toLocaleString('id-ID')} pesanan · diperbarui ${p120E(p120Jam(A.diperbarui))}${opsIk ? '' : ''}${typeof p125KunciChip_ === 'function' ? p125KunciChip_(A) : ''} <button type="button" onclick="p120Buktikan('', '')">Buktikan per pesanan ↗</button>${typeof p121IkutHtml_ === 'function' ? p121IkutHtml_({ n: t.belumBayar, nilai: t.nilaiBelumBayar }, { n: t.batal, nilai: t.nilaiBatal }) : ''}`; // v2026.10.142
   }
 }
 function p120BarisKanal_(A) {
@@ -102059,7 +102097,7 @@ async function p120DetailBanyak_(ids) {
 
 /* ================= D3 · status pengiriman: pisah belum ada resi / siap cetak (DN-352) ================= */
 function p120BelumKirim_(o) { const st = String(o.status || '').toUpperCase(); return !/CANCEL|BATAL|REJECT|UNPAID|SHIPPED|COMPLETED|DELIVERED|TO_CONFIRM|SELESAI|DIKIRIM|RETUR|RETURN|IN_TRANSIT/.test(st); }
-function p120AdaResi_(o) { const r = typeof wpResiStr === 'function' ? wpResiStr(o.noResi) : String(o.noResi || ''); return !!(r && r !== '-' && r.trim()); }
+function p120AdaResi_(o) { if (typeof p125TanpaResi_ === 'function' && p125TanpaResi_(o)) return true; /* v2026.10.146 (DN-981): Kurir Toko & Ambil Sendiri di Toko */ const r = typeof wpResiStr === 'function' ? wpResiStr(o.noResi) : String(o.noResi || ''); return !!(r && r !== '-' && r.trim()); }
 function p120ResiKat_(o) { if (!p120BelumKirim_(o)) return ''; return p120AdaResi_(o) ? 'siap' : 'belum'; }
 function p120ResiLolos_(o) { return !P120.resiF || p120ResiKat_(o) === P120.resiF; }
 function p120ResiPilih(k) { P120.resiF = P120.resiF === k ? '' : k; wpGabunganPaginasiState.page = 1; wpGabunganRenderHalaman(); }
@@ -102620,7 +102658,7 @@ P120Jadwal.pasang('finance', 30, 100, () => { try { if (!document.hidden && /^#f
    #################################################################################### */
 const P121 = { antre: null, harga: null, ai: null, tarif: null, hargaDraft: null };
 function p121E(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
-function p121Rp(n) { const v = Math.round(Number(n) || 0); return (v < 0 ? '−' : '') + 'Rp ' + Math.abs(v).toLocaleString('id-ID'); }
+function p121Rp(n) { return gdRp(n); } // v2026.10.146 (K-002)
 function p121Pct(v) { return (Math.round((Number(v) || 0) * 1000) / 10).toLocaleString('id-ID') + '%'; }
 function p121LsBaca(k, cad) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : cad; } catch (e) { return cad; } }
 function p121LsTulis(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
@@ -102780,16 +102818,22 @@ function p121HState_() {
   if (!P121.harga) P121.harga = { q: '', saring: '', n: 60, draft: p121LsBaca('p121_harga_draft', {}), ai: {} };
   return P121.harga;
 }
+// v2026.10.146 (DN-747): konteks mesin harga = tarif sumber Finance (p122_tarif) + ops & iklan nyata (p121_tarif_aktual)
 async function p121HTarif_(paksa) {
-  if (P121.tarif && !paksa && Date.now() - P121.tarif._t < 600000) return P121.tarif;
-  try { const r = await postJson({ aksi: 'p121_tarif_aktual', email: currentUserEmail() }, 30000, true); if (r && r.success) { r._t = Date.now(); P121.tarif = r; } } catch (e) { }
+  if (P121.tarif && P121.tarif._t && !paksa && Date.now() - P121.tarif._t < 600000) return P121.tarif;
+  try {
+    const em = currentUserEmail(), [r, r2] = await Promise.all([postJson({ aksi: 'p121_tarif_aktual', email: em }, 30000, true), postJson({ aksi: 'p122_tarif', email: em }, 30000, true).catch(() => null)]);
+    if (r && r.success) {
+      const lama = JSON.stringify(((P121.tarif || {}).sumber) || {}) + '|' + ((P121.tarif || {}).opsPerPesanan || 0) + '|' + ((P121.tarif || {}).iklanPct || 0);
+      r._t = Date.now(); if (r2 && r2.success) r.sumber = r2.tarif; else if (P121.tarif && P121.tarif.sumber) r.sumber = P121.tarif.sumber;
+      P121.tarif = r; try { localStorage.setItem('p125_harga_ctx', JSON.stringify(r)); } catch (e) { }
+      const baru = JSON.stringify(r.sumber || {}) + '|' + (r.opsPerPesanan || 0) + '|' + (r.iklanPct || 0);
+      if (lama !== baru) { try { const b = el('katalog-harga-body'); if (b && b.offsetParent && typeof katalogHargaRenderHalaman === 'function') katalogHargaRenderHalaman(); } catch (e) { } }
+    }
+  } catch (e) { }
   return P121.tarif || { tarif: {}, standar: { shopee: 0.23, tiktok: 0.22, tokopedia: 0.22 }, opsPerPesanan: 0, iklanPct: 0, pcsPerPesanan: 1, _t: 0 };
 }
-function p121HFee_(grup) {
-  const T = (P121.tarif && P121.tarif.tarif) || {}, S = (P121.tarif && P121.tarif.standar) || { shopee: 0.23, tiktok: 0.22 };
-  const x = T[grup + '|Waterground'] && T[grup + '|Waterground'].n >= 5 ? T[grup + '|Waterground'] : (T[grup] && T[grup].n >= 5 ? T[grup] : null);
-  return x ? { pct: x.pct, sumber: 'aktual ' + x.n + ' pesanan' } : { pct: S[grup] || 0.22, sumber: 'standar' };
-}
+function p121HFee_(grup) { const B = p125HBiaya_(grup); return { pct: B.pctMp, sumber: B.label }; }
 function p121HBiaya_() {
   const t = P121.tarif || {}, pcs = Math.max(1, Number(t.pcsPerPesanan) || 1);
   return { opsPcs: Math.round((Number(t.opsPerPesanan) || 0) / pcs), iklan: (Number(t.iklanPct) || 0) / 100 };
@@ -102800,19 +102844,17 @@ function p121HLive_(sku, kanal) {
   const tayang = rows.map(r => Number(r.hargaLive) || Number(r.hargaList) || 0).filter(v => v > 0), list = rows.map(r => Number(r.hargaList) || 0).filter(v => v > 0);
   return { tayang: tayang.length ? Math.min(...tayang) : 0, list: list.length ? Math.max(...list) : 0, n: rows.length, promo: rows.some(r => r.promo && String(r.promo).trim() && String(r.promo).trim() !== '-'), waktu: rows[0].waktu || '' };
 }
-function p121HLaba_(harga, hpp, kanal) {
-  if (!(harga > 0)) return null;
-  const f = p121HFee_(kanal.grup), b = p121HBiaya_(), laba = harga * (1 - f.pct - b.iklan) - (Number(hpp) || 0) - b.opsPcs;
-  return { laba: Math.round(laba), margin: laba / harga, fee: f };
+function p121HLaba_(harga, hpp, kanal) { // v2026.10.146 (DN-747): biaya = mesin harga (TikTok & Tokopedia: ambil yang terkecil labanya)
+  const L = (kanal.grup === 'tiktok' ? ['tiktok', 'tokopedia'] : [kanal.grup]).map(g => p125HLaba_(g, harga, hpp)).filter(Boolean);
+  return L.length ? L.sort((a, b) => a.laba - b.laba)[0] : null;
 }
 function p121HMargin_(it) { const m = it.marginCustom !== null && it.marginCustom !== undefined && it.marginCustom !== '' ? Number(it.marginCustom) : (typeof katalogMarginGlobalCache !== 'undefined' ? Number(katalogMarginGlobalCache) : 30); return Math.max(0, Math.min(80, m || 0)) / 100; }
-function p121HRekom_(it, kanal) {
-  const f = p121HFee_(kanal.grup), b = p121HBiaya_(), m = p121HMargin_(it), sisa = 1 - f.pct - b.iklan - m;
-  if (!(Number(it.hpp) > 0) || sisa <= 0.05) return 0;
-  const h = ((Number(it.hpp) || 0) + b.opsPcs) / sisa;
-  return Math.ceil(h / 100) * 100;
+function p121HRekom_(it, kanal) { // v2026.10.146 (DN-747): = Tabel lengkap (hargaRekomendasiChannel)
+  if (!(Number(it.hpp) > 0)) return 0;
+  const r = hargaRekomendasiChannel(kanal.k, Number(it.hpp), Math.round(p121HMargin_(it) * 10000) / 100);
+  return r.status === 'ok' ? r.harga : 0;
 }
-function p121HBatasAman_(it, kanal) { const f = p121HFee_(kanal.grup), b = p121HBiaya_(), s = 1 - f.pct - b.iklan; return s > 0.05 ? Math.ceil(((Number(it.hpp) || 0) + b.opsPcs) / s / 100) * 100 : 0; }
+function p121HBatasAman_(it, kanal) { if (!(Number(it.hpp) > 0)) return 0; const r = hargaRekomendasiChannel(kanal.k, Number(it.hpp), 0); return r.status === 'ok' ? r.hargaRumus || r.harga : 0; }
 function p121HDraftSimpan_() { p121LsTulis('p121_harga_draft', p121HState_().draft); }
 function p121HLabaHtml_(x) {
   if (!x) return '<span class="p121h-kosong">-</span>';
@@ -102852,9 +102894,9 @@ function p121HRender() {
     }).join('');
     const foto = it.foto || it.urlFoto || '';
     return `<tr class="${S.draft[sku] ? 'draft' : ''}"><td><div class="prd">${foto ? `<img src="${p121E(typeof p43Thumb === 'function' ? p43Thumb(foto, 120) : foto)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}<div><b>${p121E(it.nama || sku)}</b><small>${p121E(sku)}</small></div></div></td>
-      <td class="n">${Number(it.hpp) > 0 ? p121Rp(it.hpp) : '<span class="p121h-laba rugi">HPP kosong</span>'}<div class="p121h-kosong">target ${p121Pct(p121HMargin_(it))}</div></td>${sel}</tr>`;
+      <td class="n p125-hpp">${typeof p125HppSel_ === 'function' ? p125HppSel_(it) : (Number(it.hpp) > 0 ? p121Rp(it.hpp) : '<span class="p121h-laba rugi">HPP kosong</span>')}<div class="p121h-kosong">target ${p121Pct(p121HMargin_(it))}</div></td>${sel}</tr>`; // v2026.10.146 (DN-771)
   }).join('');
-  w.innerHTML = `<div class="p121h-info">Potongan marketplace dipakai: <b>Shopee ${p121Pct(fS.pct)}</b> (${p121E(fS.sumber)}) · <b>TikTok/Tokopedia ${p121Pct(fT.pct)}</b> (${p121E(fT.sumber)}) · ops <b>${p121Rp(b.opsPcs)}/pcs</b> · iklan <b>${p121Pct(b.iklan)}</b> dari omzet${waktuLive ? ' · harga terpasang dibaca ' + p121E(waktuLive) : ''}</div>
+  w.innerHTML = `${typeof p125HInfo_ === 'function' ? p125HInfo_(fS, fT, b, waktuLive) : `<div class="p121h-info">Potongan marketplace dipakai: <b>Shopee ${p121Pct(fS.pct)}</b> (${p121E(fS.sumber)}) · <b>TikTok/Tokopedia ${p121Pct(fT.pct)}</b> (${p121E(fT.sumber)})</div>`}
     <div class="p121h-alat"><input type="search" id="p121h-cari" placeholder="Cari SKU / nama produk…" value="${p121E(S.q)}">
       ${[['', 'Semua'], ['rugi', '⚠ Laba di bawah target'], ['belum', 'Belum terbaca di MP'], ['draft', '✎ Ada draft']].map(([k, l]) => `<button type="button" class="kap ${S.saring === k ? 'on' : ''}" data-p121h-saring="${k}">${l}</button>`).join('')}
       <button type="button" class="kap" onclick="p121HSegarkanLive(this)" title="Baca ulang harga terpasang dari API marketplace">☁ Baca harga terpasang</button></div>
@@ -103472,7 +103514,8 @@ if (typeof hargaGantiTab === 'function') {
 }
 
 /* ================= DN-255 / DN-578: Kelola Harga - psikologi harga, tanpa AI, Pasang terpisah ================= */
-function p122HargaPsiko(v) {
+function p122HargaPsiko(v) { return p125Psiko_(v); } // v2026.10.146: satu fungsi psikologi harga (p125Psiko_)
+function p122HargaPsikoLama_(v) {
   v = Math.ceil(Number(v) || 0); if (!(v > 0)) return 0;
   const kand = [];
   if (v < 100000) { const a = Math.floor(v / 1000) * 1000 + 900; kand.push(a, a + 1000); if (v < 10000) kand.push(Math.floor(v / 500) * 500 + 490); }
@@ -103480,10 +103523,7 @@ function p122HargaPsiko(v) {
   else { const c = Math.floor(v / 100000) * 100000; kand.push(c + 49000, c + 99000, c + 149000); }
   return kand.filter(x => x >= v).sort((a, b) => a - b)[0] || v;
 }
-if (typeof p121HRekom_ === 'function') {
-  const asli = p121HRekom_;
-  p121HRekom_ = function (it, kanal) { const v = asli.apply(this, arguments); return v ? p122HargaPsiko(Math.max(v, typeof p121HBatasAman_ === 'function' ? p121HBatasAman_(it, kanal) : 0)) : v; };
-}
+// v2026.10.146 (DN-747): pembungkus psikologi harga P122 dihapus - mesin harga p125HHitung_ sudah membulatkan.
 if (typeof p121HRender === 'function') {
   const asli = p121HRender;
   p121HRender = function () {
@@ -104972,6 +105012,404 @@ function p124MulaiLogin_() { try { p124PasangTombolShopee_(); } catch (e) { } tr
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', p124MulaiLogin_); else p124MulaiLogin_();
 </script>
 <!-- ===== PAKET 124 SELESAI ===== -->
+
+<!-- ===== PAKET 125 (v2026.10.146) ===== -->
+<style id="p125-css">
+/* ---------- STANDAR APP HERMAWAN §5 · token semantik (kit arsitek 1.1.0) - komponen baru HANYA memakai var(--…) ---------- */
+:root {
+  --brand: #0B5560; --brand-hover: #08434C; --brand-soft: #E8F3F4; --brand-line: #BCD9DC; --accent: #F28B1E; --accent-soft: #FFF3E5;
+  --bg: #F4F6F6; --surface: #FFFFFF; --border: #E1E7E8; --border-strong: #D3DCDE; --text: #13262A; --muted: #5A6B70; --faint: #8A9A9E;
+  --money-in: #15803D; --money-in-soft: #E7F6EC; --danger: #DC2626; --danger-soft: #FDECEC; --warn: #B45309; --warn-soft: #FEF6E7; --info: #0369A1; --info-soft: #EAF4FB;
+  --ai-fg: #7C3AED; --learned: #15803D;
+  --r-sm: 8px; --r-md: 12px; --r-lg: 16px; --r-xl: 22px; --r-pill: 9999px;
+  --shadow-1: 0 1px 2px rgba(16,40,44,.05); --shadow-2: 0 10px 28px rgba(16,40,44,.14);
+  --font: 'Plus Jakarta Sans', Inter, system-ui, sans-serif; --fs-xs: 12px; --fs-sm: 13px; --fs-md: 15px; --fs-lg: 20px; --fs-xl: 28px;
+  --btn-h: 36px; --btn-h-sm: 32px; --tap-min: 44px;
+}
+.p125-ic { flex: none; vertical-align: -3px; }
+.num, .p125-num { font-variant-numeric: tabular-nums; }
+
+/* ---------- DN-771 · Kelola Harga: sel Harga Modal (ubah · link supplier · riwayat rata-rata) ---------- */
+.p125-hpp { min-width: 150px; }
+.p125-hpp-v { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+.p125-hpp-angka { border: 1px solid transparent; background: none; font: 700 var(--fs-sm)/1.2 var(--font); color: var(--text); padding: 4px 6px; border-radius: var(--r-sm); cursor: pointer; font-variant-numeric: tabular-nums; }
+.p125-hpp-angka:hover { border-color: var(--border-strong); background: var(--surface); }
+.p125-hpp-angka.kosong { color: var(--danger); border: 1px dashed #f2b8b8; background: var(--danger-soft); }
+.p125-hpp-alat { display: inline-flex; gap: 2px; }
+.p125-hpp-alat button { width: 26px; height: 26px; display: inline-grid; place-items: center; border: 1px solid transparent; background: none; color: var(--faint); border-radius: var(--r-sm); cursor: pointer; padding: 0; }
+.p125-hpp-alat button:hover { color: var(--brand); border-color: var(--brand-line); background: var(--brand-soft); }
+.p125-hpp-alat button.ada { color: var(--brand); }
+.p125-hpp-sumber { display: inline-block; margin-top: 2px; font-size: 11px; color: var(--muted); }
+.p125-hpp-sumber.rata { color: var(--brand); font-weight: 600; }
+.p125-hpp input.p125-hpp-in { width: 116px; height: 30px; text-align: right; border: 1px solid var(--brand); border-radius: var(--r-sm); padding: 0 8px; font: 700 var(--fs-sm) var(--font); box-shadow: 0 0 0 3px rgba(11,85,96,.14); outline: none; }
+.p125-hpp-st { font-size: 11.5px; min-height: 0; color: var(--muted); }
+.p125-hpp-st.ok { color: var(--money-in); } .p125-hpp-st.err { color: var(--danger); }
+.p125-url { display: grid; gap: 10px; }
+.p125-url input { height: 36px; border: 1px solid var(--border-strong); border-radius: var(--r-sm); padding: 0 10px; font: var(--fs-sm) var(--font); }
+.p125-url .baris { display: flex; gap: 8px; justify-content: flex-end; }
+
+/* ---------- DN-747 · info satu rumus ---------- */
+.p125-hinfo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0 0 10px; font-size: var(--fs-xs); color: var(--muted); }
+.p125-hinfo .lbl { font-weight: 700; color: var(--text); display: inline-flex; align-items: center; gap: 6px; }
+.p125-tarif { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 10px; border-radius: var(--r-pill); background: var(--surface); border: 1px solid var(--border); color: var(--text); font-weight: 600; white-space: nowrap; }
+.p125-tarif small { font-weight: 500; color: var(--muted); }
+.p125-i { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 999px; border: 1px solid var(--border-strong); color: var(--muted); font: italic 700 10.5px/1 var(--font); cursor: help; background: var(--surface); }
+.p125-hm-btn { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: var(--r-sm); border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); font: 600 var(--fs-xs) var(--font); cursor: pointer; }
+.p125-hm-btn:hover { border-color: var(--brand); color: var(--brand); }
+.p125-hm-btn .lencana { background: var(--accent); color: #fff; border-radius: var(--r-pill); padding: 1px 7px; font-size: 11px; font-weight: 700; }
+
+/* ---------- Harga Modal rata-rata (jendela) ---------- */
+.p125-hm { display: grid; gap: 12px; font-size: var(--fs-sm); }
+.p125-hm-kepala { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.p125-seg { display: inline-flex; padding: 3px; border-radius: 10px; background: #EEF2F2; gap: 3px; }
+.p125-seg button { border: 0; background: none; padding: 7px 12px; border-radius: var(--r-sm); font: 600 var(--fs-sm) var(--font); color: var(--muted); cursor: pointer; }
+.p125-seg button.on { background: var(--surface); color: var(--brand); box-shadow: var(--shadow-1), inset 0 0 0 1.5px var(--brand); }
+.p125-seg button:disabled { cursor: default; }
+.p125-rumus { padding: 10px 12px; border-radius: var(--r-sm); background: var(--brand-soft); color: var(--brand-hover); font-weight: 600; }
+.p125-rumus small { display: block; font-weight: 500; color: var(--muted); margin-top: 3px; }
+.p125-tab { width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid var(--border); border-radius: var(--r-md); overflow: hidden; }
+.p125-tab th { background: #F7F9F9; color: var(--muted); font-size: var(--fs-xs); font-weight: 700; text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.p125-tab td { padding: 8px 10px; border-bottom: 1px solid #EEF2F2; vertical-align: top; }
+.p125-tab tr:last-child td { border-bottom: 0; }
+.p125-tab .n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.p125-tab small { display: block; color: var(--muted); font-size: 11.5px; }
+.p125-st { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: var(--r-pill); font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+.p125-st.ok { background: var(--money-in-soft); color: var(--money-in); }
+.p125-st.cek { background: var(--warn-soft); color: var(--warn); }
+.p125-st.abu { background: #EEF2F2; color: var(--muted); }
+.p125-st.batal { background: #EEF2F2; color: var(--faint); text-decoration: line-through; }
+.p125-naik { color: var(--danger); } .p125-turun { color: var(--money-in); }
+.p125-mini { height: 28px; padding: 0 10px; border-radius: var(--r-sm); border: 1px solid var(--border-strong); background: var(--surface); font: 600 12px var(--font); color: var(--text); cursor: pointer; white-space: nowrap; }
+.p125-mini.utama { background: var(--brand); border-color: var(--brand); color: #fff; }
+.p125-mini:hover { border-color: var(--brand); }
+.p125-kosong { padding: 22px; text-align: center; color: var(--muted); }
+
+/* ---------- Finance · angka terkunci ---------- */
+.p125-kunci { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; height: 22px; padding: 0 8px; border-radius: var(--r-pill); background: var(--brand-soft); color: var(--brand); font-size: 11.5px; font-weight: 700; cursor: help; }
+#omni-konfirm .okf-pesan { white-space: pre-line; }
+.p125-link { border: 0; background: none; padding: 0 4px; color: var(--brand); font: 600 12px var(--font); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+
+/* ---------- DN-512 · panduan bisa digeser ---------- */
+#p117-tur header.p125-pegang { cursor: grab; user-select: none; touch-action: none; }
+#p117-tur header.p125-pegang:active { cursor: grabbing; }
+#p117-tur .p125-grip { width: 10px; height: 16px; flex: none; opacity: .55; background-image: radial-gradient(circle, #8a9a9e 1.2px, transparent 1.4px); background-size: 5px 5px; }
+#p117-tur.p125-digeser { box-shadow: 0 28px 70px rgba(15,23,42,.38); }
+#p117-tur .p125-tur-pas { border: 0; background: none; cursor: pointer; color: #9ca3af; font-size: 15px; padding: 0 2px; }
+
+/* =====================================================================================================
+   DESAIN ULANG "goodang" (v2026.10.146) - simple, clean, profesional, terpercaya. Inspirasi Odoo 17 & Jubelio:
+   menu samping TERANG (tidak berat dilihat 8 jam), satu warna struktur (teal = percaya & uang), oranye hanya
+   "perlu perhatian", hijau/merah/kuning hanya untuk arti. Tema Odoo & Klasik tetap bisa dipilih (Catatan Developer › Tema).
+   !important di bawah ini HANYA menimpa !important tema lama (P84/P86/P117/P123) - dicatat di ATURAN-ANTI-SPAGHETTI.
+   ===================================================================================================== */
+html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web { --web-bg: #F4F6F6 !important; --web-panel: #FFFFFF !important; --web-border: #E1E7E8 !important; --web-text: #13262A !important; --web-text-dim: #5A6B70 !important; }
+html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-shell { background: var(--bg) !important; }
+/* menu samping terang */
+html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-sidebar { background: var(--surface) !important; border-right: 1px solid var(--border) !important; box-shadow: none !important; }
+html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-sidebar .web-nav-item { color: #33474B !important; font-weight: 600 !important; border-radius: var(--r-sm) !important; }
+html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-sidebar .web-nav-item::before { opacity: .78; filter: brightness(0) saturate(100%) invert(30%) sepia(10%) saturate(800%) hue-rotate(145deg) brightness(92%); }
+html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-sidebar .web-nav-item:hover { background: #F1F5F5 !important; color: var(--text) !important; }
+html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-sidebar .web-nav-item.active:not(.web-nav-sub) { background: var(--brand-soft) !important; color: var(--brand) !important; box-shadow: inset 3px 0 0 var(--brand) !important; font-weight: 700 !important; }
+html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-sidebar .web-nav-item.active:not(.web-nav-sub)::before { opacity: 1; filter: brightness(0) saturate(100%) invert(24%) sepia(53%) saturate(1000%) hue-rotate(150deg) brightness(88%); }
+html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-sidebar .web-nav-sub { color: var(--muted) !important; font-weight: 500 !important; border-left-color: var(--border) !important; }
+html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-sidebar .web-nav-sub:hover { color: var(--text) !important; background: #F4F7F7 !important; }
+html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-sidebar .web-nav-sub.active { color: var(--brand) !important; background: transparent !important; box-shadow: inset 2px 0 0 var(--brand) !important; font-weight: 700 !important; }
+html.p123-gd body:not(.tema-gelap) #app-web .web-nav .p123-nav-label { color: var(--faint) !important; font-size: 11px !important; letter-spacing: .08em; }
+html.p123-gd.p117-odoo body:not(.tema-gelap) .p92-sbkaki { background: linear-gradient(180deg, rgba(255,255,255,0), #fff 22%) !important; }
+html.p123-gd.p117-odoo body:not(.tema-gelap) .p92-sbkaki, html.p123-gd.p117-odoo body:not(.tema-gelap) .p92-sbkaki * { color: var(--muted) !important; }
+html.p123-gd.p117-odoo body:not(.tema-gelap) .p86-lipat, html.p123-gd.p117-odoo body:not(.tema-gelap) .p92-sbkaki button { background: var(--surface) !important; border-color: var(--border) !important; color: var(--muted) !important; }
+html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-shell.web-sidebar-lipat:not(.web-menu-top) .web-nav-group .web-submenu-wrap,
+html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-shell.web-menu-top .web-submenu-wrap { background: var(--surface) !important; border: 1px solid var(--border) !important; box-shadow: var(--shadow-2) !important; }
+.p125-wordmark { display: none; }
+html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-shell:not(.web-menu-top) .p85-brand img.penuh { display: none !important; }
+html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-shell:not(.web-menu-top) .p125-wordmark { display: block; position: absolute; left: 60px; top: 13px; font: 800 21px/1 var(--font); letter-spacing: -.02em; color: var(--text); white-space: nowrap; }
+html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .p125-wordmark b { color: var(--accent); font-weight: 800; }
+html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-shell.web-sidebar-lipat:not(.web-menu-top) .p125-wordmark { display: none; }
+/* bilah atas */
+html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-topbar { background: var(--surface) !important; border-bottom: 1px solid var(--border) !important; box-shadow: none !important; }
+/* kartu, KPI, panel */
+html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-panel, html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-kpi-card, html.p123-gd body:not(.tema-gelap) #app-web .fin2-kartu, html.p123-gd body:not(.tema-gelap) #app-web .fin2-kpi {
+  background: var(--surface) !important; border: 1px solid var(--border) !important; border-radius: var(--r-md) !important; box-shadow: var(--shadow-1) !important; }
+html.p123-gd body:not(.tema-gelap) #app-web .web-kpi-card:hover, html.p123-gd body:not(.tema-gelap) #app-web .fin2-kpi:hover { border-color: var(--border-strong) !important; }
+html.p123-gd body:not(.tema-gelap) #app-web .web-kpi-label, html.p123-gd body:not(.tema-gelap) #app-web .fin2-kpi-label { color: var(--muted) !important; font-size: var(--fs-xs) !important; font-weight: 600 !important; }
+html.p123-gd body:not(.tema-gelap) #app-web .web-kpi-value, html.p123-gd body:not(.tema-gelap) #app-web .fin2-kpi-nilai { font-size: var(--fs-lg) !important; font-weight: 800 !important; color: var(--text) !important; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+html.p123-gd body:not(.tema-gelap) #app-web .fin2-kpi-nilai.plus, html.p123-gd body:not(.tema-gelap) #app-web #fin2-kpi-laba.plus { color: var(--money-in) !important; }
+html.p123-gd body:not(.tema-gelap) #app-web .fin2-kpi-nilai.minus, html.p123-gd body:not(.tema-gelap) #app-web #fin2-kpi-laba.minus { color: var(--danger) !important; }
+html.p123-gd body:not(.tema-gelap) #app-web .fin2-kpi-sub, html.p123-gd body:not(.tema-gelap) #app-web .web-kpi-sub { color: var(--muted) !important; font-size: var(--fs-xs) !important; }
+html.p123-gd body:not(.tema-gelap) #app-web .fin2-kpi.laba, html.p123-gd body:not(.tema-gelap) #app-web .fin2-kpi-laba-kartu { background: var(--surface) !important; }
+/* tombol */
+html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-btn-primary, html.p123-gd.p117-odoo body:not(.tema-gelap) #omx-modal .web-btn-primary { background: var(--brand) !important; border-color: var(--brand) !important; color: #fff !important; height: var(--btn-h); min-height: var(--btn-h); border-radius: var(--r-sm) !important; box-shadow: none !important; }
+html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-btn-primary:hover { background: var(--brand-hover) !important; }
+html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-btn-secondary { background: var(--surface) !important; border: 1px solid var(--border-strong) !important; color: var(--text) !important; border-radius: var(--r-sm) !important; box-shadow: none !important; }
+html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-btn-secondary:hover { border-color: var(--brand) !important; color: var(--brand) !important; }
+/* kapsul / filter */
+html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-chart-toggle-btn { border-radius: var(--r-pill) !important; border: 1px solid var(--border-strong) !important; background: var(--surface) !important; color: #33474B !important; font-weight: 600 !important; box-shadow: none !important; }
+html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-chart-toggle-btn:hover { border-color: var(--brand) !important; color: var(--brand) !important; }
+html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-chart-toggle-btn.active, html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-chart-toggle-btn.aktif, html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-chart-toggle-btn.on { background: var(--brand-soft) !important; border-color: var(--brand-line) !important; color: var(--brand) !important; font-weight: 700 !important; }
+/* isian */
+html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-form-input:not(#p89-alamat-baris input), html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web select.web-form-input { border: 1px solid var(--border-strong) !important; border-radius: var(--r-sm) !important; background: var(--surface) !important; box-shadow: none !important; }
+html.p123-gd body:not(.tema-gelap) #app-web #p89-alamat-baris.p89-alamat-baris:focus-within { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(11,85,96,.14); }
+html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-form-input:not(#p89-alamat-baris input):focus { border-color: var(--brand) !important; box-shadow: 0 0 0 3px rgba(11,85,96,.14) !important; }
+/* tabel: kepala tenang, angka rata kanan, baris disorot halus */
+html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-table, html.p123-gd body:not(.tema-gelap) #app-web .p121h-tab { border-color: var(--border) !important; }
+html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-table th:not(.p105-kini), html.p123-gd body:not(.tema-gelap) #app-web .p121h-tab th { background: #F7F9F9 !important; color: var(--muted) !important; font-size: var(--fs-xs) !important; font-weight: 700 !important; text-transform: none; border-bottom: 1px solid var(--border) !important; }
+html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-table td { border-bottom-color: #EEF2F2 !important; }
+html.p123-gd body:not(.tema-gelap) #app-web .p121h-tab tr.draft td { background: var(--accent-soft) !important; }
+/* status: arti warna */
+html.p123-gd body:not(.tema-gelap) #app-web .web-status-pill { border-radius: var(--r-pill) !important; font-weight: 700 !important; font-size: 11.5px !important; }
+/* kotak peringatan kuning "harga hanya perkiraan" (Katalog › Harga) jadi info tenang */
+html.p123-gd body:not(.tema-gelap) #app-web .harga-disclaimer { background: var(--info-soft) !important; border: 1px solid #CFE3F1 !important; color: #234a62 !important; border-radius: var(--r-sm) !important; font-size: var(--fs-xs) !important; padding: 8px 12px !important; }
+html.p123-gd body:not(.tema-gelap) #app-web .p121h-alat .kap.on { background: var(--brand-soft); color: var(--brand); border-color: var(--brand-line); font-weight: 700; }
+html.p123-gd body:not(.tema-gelap) #app-web .p121h-alat .kap:hover { border-color: var(--brand); }
+/* jendela */
+html.p123-gd body:not(.tema-gelap) #omx-modal .omx-modal { border-radius: var(--r-lg) !important; box-shadow: var(--shadow-2) !important; border: 1px solid var(--border) !important; }
+html.p123-gd body:not(.tema-gelap) #omx-modal .omx-modal-head { border-bottom: 1px solid var(--border) !important; }
+html.p123-gd body:not(.tema-gelap) #omx-modal .omx-modal-head b { font-size: var(--fs-md) !important; font-weight: 700 !important; color: var(--text) !important; }
+@media (max-width: 899px) { html.p123-gd body:not(.tema-gelap) #app-web .web-form-input { min-height: var(--tap-min); } }
+@media (prefers-reduced-motion: reduce) { #p117-tur, .p125-hm * { animation: none !important; transition: none !important; } }
+</style>
+<script>
+/* ####################################################################################
+   PAKET 125 (v2026.10.146) - 30 Nov 2026
+   Perubahan perilaku dibuat DI TEMPAT (cari "v2026.10.146"); blok ini hanya fungsi / komponen BARU.
+   SoC: D2 Katalog (satu mesin harga = hargaRekomendasiChannel / p125HHitung_ di tempat; sel Harga Modal; Harga Modal
+   rata-rata) · D7 Finance (angka terkunci) · D3 Penjualan (Ambil Sendiri di Toko) · Shell (panduan digeser, desain ulang).
+   Standar kit arsitek: ikon SVG (tanpa emoji di komponen baru), uang "Rp 1,250,000,-" (K-002), token var(--…).
+   #################################################################################### */
+const P125 = { hm: null, hmT: 0 };
+function p125E(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+// K-002: format uang tampilan standar Hermawan
+function p125Rp(n) { return gdRp(n); }
+function p125Pct(v) { return (Math.round((Number(v) || 0) * 1000) / 10).toLocaleString('en-US') + '%'; }
+function p125Tgl(ms) { if (!ms) return '-'; const d = new Date(ms), B = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']; return String(d.getDate()).padStart(2, '0') + '-' + B[d.getMonth()] + '-' + d.getFullYear() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+const P125_IK = {
+  ubah: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+  link: '<path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/>',
+  riwayat: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>',
+  kunci: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  rata: '<path d="M4 19h16"/><path d="M4 15l5-5 4 4 7-7"/>',
+  segar: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
+  cari: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'
+};
+function p125Ic(n, z) { z = z || 16; return `<svg class="p125-ic" width="${z}" height="${z}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P125_IK[n] || ''}</svg>`; }
+function p125Owner_() { try { return typeof omxApakahOwner_ === 'function' ? !!omxApakahOwner_() : true; } catch (e) { return false; } }
+function p125Toast(t, j) { try { omniToast(t, j || 'info'); } catch (e) { } }
+
+/* ================= DN-261130-115941-981 · Ambil Sendiri di Toko = logika Kurir Toko ================= */
+function p125AmbilToko_(k) { return /ambil\s*(sendiri|di\s*toko)|pick\s*-?\s*up\s*(di|at|in)?\s*(toko|store)|self\s*-?\s*pick|diambil\s*(di\s*toko|sendiri)/i.test(String(k || '')); }
+function p125TanpaResi_(o) { return !!o && (/kurir\s*toko/i.test(String(o.kurir || '')) || p125AmbilToko_(o.kurir) || p125AmbilToko_(o.layanan) || p125AmbilToko_(o.pengiriman)); }
+
+/* ================= DN-261130-103117-747 · info satu rumus di Kelola Harga ================= */
+function p125HInfo_(fS, fT, b, waktuLive) {
+  const K = p125HKonteks_(), opsPcs = Math.round((Number(K.opsPerPesanan) || 0) / Math.max(1, Number(K.pcsPerPesanan) || 1)), ik = Number(K.iklanPct) || 0;
+  const tip = 'Satu rumus untuk Kelola Harga, Tabel lengkap, kartu laba & Produk Master:\nHarga = harga terkecil sehingga laba bersih = target margin × harga jual,\nlaba bersih = harga − Harga Modal − potongan marketplace − iklan − biaya ops gudang.\nPotongan marketplace memakai urutan yang sama dengan Finance (Parameter ≥ 8% → Laporan → riset → aktual → standar). Lalu dibulatkan ke atas (…900 / 9.900).';
+  const hm = P125.hm, nCek = hm ? hm.perluDicek || 0 : 0;
+  return `<div class="p121h-info p125-hinfo"><span class="lbl">Satu rumus harga <span class="p125-i" title="${p125E(tip)}">i</span></span>
+    <span class="p125-tarif" title="Sumber: ${p125E(fS.sumber)}">Shopee ${p125Pct(fS.pct)} <small>${p125E(fS.sumber)}</small></span>
+    <span class="p125-tarif" title="Sumber: ${p125E(fT.sumber)}">TikTok/Tokopedia ${p125Pct(fT.pct)} <small>${p125E(fT.sumber)}</small></span>
+    <span class="p125-tarif" title="Biaya iklan rata-rata nyata dari Finance (dipakai bila Parameter tidak punya baris Promosi & Iklan)">Iklan ${p125Pct(ik / 100)}</span>
+    <span class="p125-tarif" title="Biaya operasional gudang rata-rata nyata per pcs dari Finance (dipakai bila Parameter tidak punya baris Biaya Operasional Gudang)">Ops ${p125Rp(opsPcs)}/pcs</span>
+    ${waktuLive ? `<small title="Harga terpasang dibaca dari API marketplace">${p125E(waktuLive)}</small>` : ''}
+    <button type="button" class="p125-hm-btn" onclick="p125HmBuka('')" title="Harga Modal dihitung rata-rata tertimbang dari barang masuk pembelian">${p125Ic('rata', 14)} Harga Modal: ${hm ? (hm.metode === 'rata' ? 'Rata-rata pembelian' : 'Manual') : 'Rata-rata pembelian'}${nCek ? ` <span class="lencana" title="${nCek} barang masuk perlu dicek">${nCek}</span>` : ''}</button></div>`;
+}
+
+/* ================= DN-261130-102918-771 · sel Harga Modal di Kelola Harga (= Tabel lengkap) ================= */
+function p125HppSel_(it) {
+  const s = p125E(it.sku), h = Number(it.hpp) || 0;
+  return `<div class="p125-hpp-v"><button type="button" class="p125-hpp-angka ${h > 0 ? '' : 'kosong'}" data-p125-hpp="ubah" data-sku="${s}" title="Klik untuk ubah Harga Modal">${h > 0 ? p125Rp(h) : 'Isi Harga Modal'}</button>
+    <span class="p125-hpp-alat"><button type="button" class="${it.urlSupplier ? 'ada' : ''}" data-p125-hpp="url" data-sku="${s}" title="${it.urlSupplier ? 'Link supplier tersimpan - cek harga terbaru' : 'Tambah link supplier & cek harga (AI)'}" aria-label="Link supplier">${p125Ic('link', 14)}</button><button type="button" data-p125-hpp="riwayat" data-sku="${s}" title="Riwayat Harga Modal (rata-rata pembelian)" aria-label="Riwayat Harga Modal">${p125Ic('riwayat', 14)}</button></span></div>
+    <div class="p125-hpp-st" data-p125-hpp-st="${s}"></div>`;
+}
+function p125HppStatus_(sku, teks, k) { document.querySelectorAll('[data-p125-hpp-st]').forEach(x => { if (x.dataset.p125HppSt === sku) { x.className = 'p125-hpp-st ' + (k || ''); x.textContent = teks || ''; } }); }
+function p125HppSimpan_(sku, nilai) {
+  const it = (typeof katalogHargaCache !== 'undefined' ? katalogHargaCache : []).find(p => p.sku === sku); if (!it) return false;
+  const d = hargaAmbilDraft(sku); if (!d) return false;
+  d.hpp = hargaFmtAngka(nilai);
+  const r = hargaPerubahanBaris(sku);
+  if (r.error) { p125HppStatus_(sku, '✗ ' + r.error, 'err'); return false; }
+  if (!r.jumlah) return false;
+  hargaSimpanOptimis([r], 'Simpan Harga Modal ' + sku); // jalur simpan yang sama dengan Tabel lengkap (antrean latar + Log Tindakan)
+  try { if (typeof hargaHitungBaris === 'function') hargaHitungBaris(sku); if (typeof hargaUpdateTombolSimpanSemua === 'function') hargaUpdateTombolSimpanSemua(); } catch (e) { }
+  return true;
+}
+function p125HppUbah_(btn) {
+  const sku = btn.dataset.sku, it = (katalogHargaCache || []).find(p => p.sku === sku); if (!it) return;
+  const inp = document.createElement('input'); inp.className = 'p125-hpp-in'; inp.inputMode = 'numeric'; inp.value = Number(it.hpp) > 0 ? Number(it.hpp).toLocaleString('en-US') : ''; inp.setAttribute('aria-label', 'Harga Modal ' + sku);
+  btn.replaceWith(inp); inp.focus(); inp.select();
+  let selesai = false;
+  const tutup = async simpan => {
+    if (selesai) return; selesai = true;
+    const v = Number(String(inp.value).replace(/\D/g, '')) || 0, lama = Number(it.hpp) || 0;
+    if (simpan && v > 0 && v !== lama) {
+      const ok = await omniKonfirmasi({ judul: 'Ubah Harga Modal?', pesan: `${it.nama || sku}\n${lama ? p125Rp(lama) : 'kosong'} → ${p125Rp(v)}\nRekomendasi harga & laba ikut dihitung ulang. Laba pesanan yang sudah terjual tidak berubah (terkunci).`, ya: 'Ya, ubah', tidak: 'Tidak Jadi', ikon: '✎' });
+      if (ok && p125HppSimpan_(sku, v)) p125HppStatus_(sku, '✓ Harga Modal tersimpan', 'ok');
+    } else if (simpan && !(v > 0) && String(inp.value).trim()) p125HppStatus_(sku, '✗ Harga Modal harus lebih dari 0', 'err');
+    try { p121HRender(); } catch (e) { }
+  };
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); tutup(true); } else if (e.key === 'Escape') { e.preventDefault(); tutup(false); } });
+  inp.addEventListener('input', () => { const d = inp.value.replace(/\D/g, ''); inp.value = d ? Number(d).toLocaleString('en-US') : ''; });
+  inp.addEventListener('blur', () => tutup(true));
+}
+function p125HppUrl_(sku) {
+  const it = (katalogHargaCache || []).find(p => p.sku === sku); if (!it) return;
+  omxModal('Cek Harga Modal dari supplier', `<div class="p125-url"><div><b>${p125E(it.nama || sku)}</b><div class="muted" style="color:var(--muted);font-size:12px">${p125E(sku)} · Harga Modal sekarang ${Number(it.hpp) > 0 ? p125Rp(it.hpp) : 'kosong'}</div></div>
+    <input type="url" id="p125-url-in" placeholder="https://link-produk-supplier" value="${p125E(it.urlSupplier || '')}" aria-label="Link produk supplier">
+    <div class="p125-hpp-st" id="p125-url-st">AI membaca harga dari halaman supplier, lalu Harga Modal diperbarui (sama dengan ✨ di Tabel lengkap).</div>
+    <div class="baris"><button type="button" class="web-btn-secondary" onclick="omxTutupModal()">Tidak Jadi</button><button type="button" class="web-btn-primary" id="p125-url-ok">Simpan link & cek harga</button></div></div>`, {});
+  el('p125-url-ok').onclick = () => p125HppCekSupplier_(sku);
+  el('p125-url-in').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); p125HppCekSupplier_(sku); } };
+}
+async function p125HppCekSupplier_(sku) {
+  const it = (katalogHargaCache || []).find(p => p.sku === sku), st = el('p125-url-st'), ok = el('p125-url-ok'), url = (el('p125-url-in') || {}).value || '';
+  if (!/^https?:\/\/\S+/i.test(url.trim())) { st.className = 'p125-hpp-st err'; st.textContent = '✗ Isi link supplier yang valid (http/https)'; return; }
+  ok.disabled = true;
+  try {
+    if (!it || url.trim() !== (it.urlSupplier || '')) {
+      st.className = 'p125-hpp-st'; st.textContent = 'Menyimpan link…';
+      const s = await postJson({ aksi: 'simpan_url_supplier', sku, url: url.trim(), email: currentUserEmail() });
+      if (!s || !s.success) throw new Error((s && s.error) || 'Gagal menyimpan link');
+      if (it) it.urlSupplier = url.trim();
+    }
+    st.textContent = 'AI membaca harga supplier…';
+    const d = await postJson({ aksi: 'update_harga_modal_dari_supplier', sku, email: currentUserEmail() }, 30000);
+    if (!d || !d.success) throw new Error((d && d.error) || 'Gagal membaca harga');
+    const baru = Number(d.hargaModalBaru) || 0;
+    if (!(baru > 0)) throw new Error('Halaman supplier tidak menampilkan harga');
+    if (it) it.hpp = baru;
+    try { const dr = hargaAmbilDraft(sku); if (dr) dr.hpp = hargaFmtAngka(baru); if (typeof hargaHitungBaris === 'function') hargaHitungBaris(sku); } catch (e) { }
+    omxTutupModal(); p125Toast('✓ Harga Modal ' + sku + ' = ' + p125Rp(baru) + ' (dari ' + (d.sumberHarga || 'AI') + ')', 'sukses');
+    try { p121HRender(); } catch (e) { }
+  } catch (e) { st.className = 'p125-hpp-st err'; st.textContent = '✗ ' + String(e.message || e).replace(/^Error:\s*/, ''); ok.disabled = false; }
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-p125-hpp]'); if (!b) return;
+  e.preventDefault();
+  const j = b.dataset.p125Hpp, sku = b.dataset.sku;
+  if (j === 'ubah') p125HppUbah_(b);
+  else if (j === 'url') p125HppUrl_(sku);
+  else if (j === 'riwayat') p125HmBuka(sku);
+});
+
+/* ================= Harga Modal rata-rata bergerak (D2) ================= */
+async function p125HmStatus_(paksa) {
+  if (!paksa && P125.hm && Date.now() - P125.hmT < 600000) return P125.hm;
+  try { const r = await postJson({ aksi: 'p125_hm', mode: 'status', email: currentUserEmail() }, 30000, true); if (r && r.success) { P125.hm = r; P125.hmT = Date.now(); } } catch (e) { }
+  return P125.hm;
+}
+function p125HmBaris_(x, owner, terbaru) {
+  const st = x.status === 'Diterapkan' ? 'ok' : x.status === 'Perlu dicek' ? 'cek' : x.status === 'Dibatalkan' ? 'batal' : 'abu';
+  const naik = x.hmBaru - x.hmLama, arah = x.status === 'Diterapkan' && Math.abs(naik) >= 1 ? `<small class="${naik > 0 ? 'p125-naik' : 'p125-turun'}">${naik > 0 ? '▲' : '▼'} ${p125Rp(Math.abs(naik))}</small>` : '';
+  const aksi = !owner ? '' : x.status === 'Perlu dicek' ? `<button type="button" class="p125-mini utama" data-p125-hm-aksi="terapkan" data-row="${x.row}" data-kunci="${p125E(x.kunci)}" title="Harga beli jauh berbeda dari Harga Modal (> ${(P125.hm && P125.hm.batas) || 3}×). Pastikan satuannya sama (pcs, bukan dus) sebelum menerapkan.">Terapkan</button>`
+    : x.status === 'Diterapkan' && terbaru ? `<button type="button" class="p125-mini" data-p125-hm-aksi="batal" data-row="${x.row}" data-kunci="${p125E(x.kunci)}" title="Kembalikan Harga Modal ke ${p125Rp(x.hmLama)}">Batalkan</button>` : '';
+  return `<tr><td>${p125Tgl(x.t)}<small>${p125E(x.ket || '').slice(0, 60)}</small></td><td><b>${p125E(x.sku)}</b><small>${p125E(x.nama)}</small></td>
+    <td class="n">${Number(x.qty).toLocaleString('en-US')}</td><td class="n">${x.harga ? p125Rp(x.harga) : '-'}<small>${p125E(x.sumber || '')}</small></td><td class="n">${Number(x.stok || 0).toLocaleString('en-US')}</td>
+    <td class="n">${x.hmLama ? p125Rp(x.hmLama) : '-'} → <b>${x.status === 'Diterapkan' ? p125Rp(x.hmBaru) : '-'}</b>${arah}</td>
+    <td><span class="p125-st ${st}">${p125E(x.status)}</span></td><td>${aksi}</td></tr>`;
+}
+function p125HmRender_(R, sku) {
+  const w = el('p125-hm'); if (!w) return;
+  const owner = p125Owner_(), daftar = R.daftar || [], sudahTerbaru = {};
+  const baris = daftar.map(x => { let t = false; if (x.status === 'Diterapkan' && !sudahTerbaru[x.sku]) { sudahTerbaru[x.sku] = 1; t = true; } return p125HmBaris_(x, owner, t); }).join('');
+  w.innerHTML = `<div class="p125-hm-kepala"><div class="p125-seg" role="group" aria-label="Metode Harga Modal">
+      <button type="button" class="${R.metode === 'rata' ? 'on' : ''}" ${owner ? 'data-p125-hm-metode="rata"' : 'disabled'}>Rata-rata pembelian</button>
+      <button type="button" class="${R.metode !== 'rata' ? 'on' : ''}" ${owner ? 'data-p125-hm-metode="manual"' : 'disabled'}>Manual</button></div>
+    <span style="color:var(--muted);font-size:12px">${R.metode === 'rata' ? 'Aktif sejak ' + p125Tgl(R.mulai) : 'Harga Modal hanya diubah manual di Produk Master / Kelola Harga'}</span>
+    <span style="flex:1"></span>${R.metode === 'rata' ? `<button type="button" class="p125-mini" data-p125-hm-aksi="proses">${p125Ic('segar', 13)} Proses barang masuk sekarang</button>` : ''}</div>
+    <div class="p125-rumus">Harga Modal baru = (stok sebelum × Harga Modal lama + qty masuk × harga beli) ÷ (stok sebelum + qty masuk)
+      <small>Dihitung otomatis setiap barang masuk dari pembelian / produksi dikonfirmasi (dicek tiap 30 menit). Harga beli &gt; ${R.batas || 3}× atau &lt; ⅓ Harga Modal lama ditahan "Perlu dicek" (biasanya beda satuan). Laba pesanan yang sudah terjual tidak berubah.</small></div>
+    ${daftar.length ? `<div style="overflow:auto;max-height:52vh"><table class="p125-tab"><thead><tr><th>Barang masuk</th><th>Produk</th><th class="n">Qty</th><th class="n">Harga beli</th><th class="n">Stok sebelum</th><th class="n">Harga Modal</th><th>Status</th><th></th></tr></thead><tbody>${baris}</tbody></table></div>`
+      : `<div class="p125-kosong">${sku ? 'Belum ada barang masuk untuk ' + p125E(sku) + ' sejak metode rata-rata aktif.' : 'Belum ada barang masuk yang diproses.'}</div>`}`;
+}
+async function p125HmBuka(sku) {
+  omxModal(sku ? 'Riwayat Harga Modal · ' + sku : 'Harga Modal rata-rata pembelian', '<div id="p125-hm" class="p125-hm"><div class="p125-kosong">Memuat…</div></div>', { lebar: true });
+  const w = el('p125-hm'); if (w) w.dataset.sku = sku || '';
+  try {
+    const R = await postJson({ aksi: 'p125_hm', mode: 'daftar', sku: sku || '', email: currentUserEmail() }, 30000, true);
+    if (!R || !R.success) throw new Error((R && R.error) || 'Gagal memuat');
+    if (!sku) { P125.hm = R; P125.hmT = Date.now(); }
+    p125HmRender_(R, sku);
+  } catch (e) { if (w) w.innerHTML = `<div class="p125-kosong">✗ ${p125E(String(e.message || e))}</div>`; }
+}
+document.addEventListener('click', async e => {
+  const m = e.target.closest && e.target.closest('[data-p125-hm-metode]');
+  const a = e.target.closest && e.target.closest('[data-p125-hm-aksi]');
+  if (!m && !a) return;
+  e.preventDefault();
+  const w = el('p125-hm'), sku = w ? w.dataset.sku || '' : '';
+  try {
+    if (m) {
+      const met = m.dataset.p125HmMetode; if (m.classList.contains('on')) return;
+      const ok = await omniKonfirmasi({ judul: met === 'rata' ? 'Pakai Harga Modal rata-rata?' : 'Kembali ke Harga Modal manual?', pesan: met === 'rata' ? 'Mulai sekarang setiap barang masuk dari pembelian mengubah Harga Modal secara rata-rata tertimbang. Barang masuk sebelum hari ini tidak dihitung ulang.' : 'Barang masuk tidak lagi mengubah Harga Modal. Harga Modal yang sudah ada tetap.', ya: 'Ya, ubah', tidak: 'Tidak Jadi' });
+      if (!ok) return;
+      const r = await postJsonTulis({ aksi: 'p125_hm', mode: 'atur', metode: met, email: currentUserEmail() }, 30000);
+      if (!r || !r.success) throw new Error((r && r.error) || 'Gagal');
+      p125Toast('✓ Metode Harga Modal: ' + (met === 'rata' ? 'rata-rata pembelian' : 'manual'), 'sukses');
+    } else {
+      const j = a.dataset.p125HmAksi;
+      if (j === 'batal' || j === 'terapkan') {
+        const ok = await omniKonfirmasi({ judul: j === 'batal' ? 'Batalkan perubahan Harga Modal?' : 'Terapkan harga beli ini?', pesan: j === 'batal' ? 'Harga Modal dikembalikan ke nilai sebelum barang masuk ini.' : 'Harga beli ini jauh berbeda dari Harga Modal. Pastikan satuannya sama (per pcs).', ya: j === 'batal' ? 'Ya, batalkan' : 'Ya, terapkan', tidak: 'Tidak Jadi' });
+        if (!ok) return;
+      }
+      a.disabled = true;
+      const r = await postJsonTulis({ aksi: 'p125_hm', mode: j, row: Number(a.dataset.row) || 0, kunci: a.dataset.kunci || '', email: currentUserEmail() }, 120000);
+      if (!r || !r.success) throw new Error((r && r.error) || 'Gagal');
+      p125Toast(j === 'proses' ? `✓ ${r.diproses || 0} barang masuk diproses · ${r.diterapkan || 0} Harga Modal berubah${r.dicek ? ' · ' + r.dicek + ' perlu dicek' : ''}` : '✓ Harga Modal diperbarui', 'sukses');
+      if (r.hmBaru !== undefined || r.hmKembali !== undefined) { const it = (typeof katalogHargaCache !== 'undefined' ? katalogHargaCache : []).find(p => p.sku === r.sku); if (it) it.hpp = r.hmBaru !== undefined ? r.hmBaru : r.hmKembali; }
+    }
+    await p125HmBuka(sku);
+    try { p121HRender(); } catch (er) { }
+  } catch (er) { p125Toast('✗ ' + String(er.message || er).replace(/^Error:\s*/, ''), 'error'); if (a) a.disabled = false; }
+});
+
+/* ================= D7 Finance · angka laba per pesanan terkunci ================= */
+function p125KunciChip_(A) {
+  const tip = 'Angka tiap pesanan DIKUNCI saat pertama dihitung: Harga Modal saat terjual & potongan marketplace perkiraan tidak bergeser lagi walau Harga Modal / tarif berubah. Hanya berubah bila dana cair asli dari marketplace masuk. Biaya ops & iklan bulan yang sudah tutup (+10 hari) juga dikunci.';
+  return ` <span class="p125-kunci" title="${p125E(tip)}">${p125Ic('kunci', 12)} Angka terkunci</span>${p125Owner_() ? ' <button type="button" class="p125-link" onclick="p125HitungUlang()" title="Hitung ulang HPP, potongan & biaya untuk periode ini dengan Harga Modal & tarif terbaru (mis. setelah memperbaiki Harga Modal yang salah)">Hitung ulang periode ini</button>' : ''}`;
+}
+async function p125HitungUlang() {
+  if (typeof fin2 === 'undefined' || !fin2.dari) return;
+  const ok = await omniKonfirmasi({ judul: 'Hitung ulang angka periode ini?', pesan: `${fin2.dari} s/d ${fin2.sampai}\nHPP, potongan perkiraan & biaya ops/iklan dihitung ulang memakai Harga Modal & tarif TERBARU, lalu dikunci lagi. Pakai hanya bila ada Harga Modal yang salah.`, ya: 'Ya, hitung ulang', tidak: 'Tidak Jadi' });
+  if (!ok) return;
+  try {
+    const r = await postJsonTulis({ aksi: 'p125_hpp_kunci', mode: 'buka', dari: fin2.dari, sampai: fin2.sampai, email: currentUserEmail() }, 60000);
+    if (!r || !r.success) throw new Error((r && r.error) || 'Gagal');
+    p125Toast(`✓ ${r.dibuka || 0} pesanan dihitung ulang dalam ±1 menit`, 'sukses');
+    setTimeout(() => { try { p120RingMuat_(true); } catch (e) { } }, 70000);
+  } catch (e) { p125Toast('✗ ' + String(e.message || e).replace(/^Error:\s*/, ''), 'error'); }
+}
+
+/* ================= DN-261130-103202-512 · panduan "Yang baru" bisa digeser ================= */
+document.addEventListener('pointerdown', e => {
+  const h = e.target.closest && e.target.closest('#p117-tur header.p125-pegang'); if (!h || e.target.closest('button') || e.button > 0) return;
+  const w = el('p117-tur'); if (!w || typeof P117Tur !== 'object') return;
+  const r = w.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
+  e.preventDefault(); try { h.setPointerCapture(e.pointerId); } catch (x) { }
+  const gerak = ev => { P117Tur.geser = { x: ev.clientX - dx, y: ev.clientY - dy }; P117Tur.posisi(); };
+  const lepas = () => {
+    h.removeEventListener('pointermove', gerak); h.removeEventListener('pointerup', lepas); h.removeEventListener('pointercancel', lepas);
+    if (P117Tur.geser && !h.querySelector('.p125-tur-pas')) { const x = h.querySelector('.x'); if (x) x.insertAdjacentHTML('beforebegin', '<button type="button" class="p125-tur-pas" title="Kembalikan ke samping bagian yang disorot" onclick="P117Tur.lepasGeser()">⤢</button>'); }
+  };
+  h.addEventListener('pointermove', gerak); h.addEventListener('pointerup', lepas); h.addEventListener('pointercancel', lepas);
+});
+
+/* ================= Muat konteks harga & status Harga Modal saat Katalog › Harga dibuka ================= */
+function p125KatalogHarga_() {
+  if (!/^#katalog\/harga/.test(location.hash)) return;
+  try { if (typeof p121HTarif_ === 'function') p121HTarif_(); } catch (e) { }
+  p125HmStatus_().then(() => { try { if (el('p121-harga')) p121HRender(); } catch (e) { } });
+}
+window.addEventListener('hashchange', p125KatalogHarga_);
+setTimeout(p125KatalogHarga_, 1500);
+// desain ulang: menu samping terang -> tulisan logo "goodang.id" sebagai teks tajam (warna token), maskot tetap gambar
+function p125LogoTema_() {
+  try {
+    const b = document.querySelector('#app-web .p85-brand'); if (!b || b.querySelector('.p125-wordmark')) return;
+    b.insertAdjacentHTML('beforeend', '<span class="p125-wordmark" aria-hidden="true">goodang<b>.id</b></span>');
+  } catch (e) { }
+}
+[600, 1800, 4000].forEach(t => setTimeout(p125LogoTema_, t));
+</script>
+<!-- ===== PAKET 125 SELESAI ===== -->
 
 
 </body>
