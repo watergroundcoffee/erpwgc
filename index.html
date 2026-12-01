@@ -95,7 +95,7 @@
 (function () {
   'use strict';
   if (window.omxAnalitik) return;
-  var VERSI = 'v2026.10.146';
+  var VERSI = 'v2026.10.147';
   var URL_CADANGAN = 'https://cjqkllvcagrokswcesyp.supabase.co/functions/v1/goodang';
   // v2026.10.110 (Paket 90): dikirim tiap 20 menit / 200 catatan (dulu 5 menit / 50) - catatan tetap aman di IndexedDB, hemat panggilan server
   var KIRIM_TIAP_MS = 20 * 60000, KIRIM_TIAP_JUMLAH = 200, MAKS_ANTRE = 20000, SESI_DIAM_MS = 30 * 60000;
@@ -26537,10 +26537,12 @@ function dokUlang(zonaId, id) {
   f.janji = dokUnggah(zonaId, f, f.fileAsli);
   dokRender(zonaId);
 }
+// v2026.10.147 (DN-261201-122236-668): daftar file bisa dipindah ke luar zona (Smart Paste Pembelian P124) -> satu pencari wadah
+function dokWadah_(zonaId) { const z = el(zonaId); return (z && z.querySelector('.dok-daftar')) || document.querySelector('.dok-daftar[data-dok-zona="' + zonaId + '"]'); }
 function dokRender(zonaId) {
   const z = el(zonaId), st = DOK[zonaId];
   if (!z || !st) return;
-  const wadah = z.querySelector('.dok-daftar');
+  const wadah = dokWadah_(zonaId); if (!wadah) return;
   z.classList.toggle('berisi', st.files.length > 0);
   wadah.innerHTML = st.files.map(f => `
     <div class="dok-item ${f.status}" title="${pgrAttr(f.error || f.nama)}">
@@ -68183,13 +68185,13 @@ const P39 = { bm: null, bmMuat: false, spbTerakhir: {}, resiStock: null, tawar: 
     const baris = document.createElement('div');
     baris.className = 'p39-ov-baris p12-ov-atas'; // p12-ov-atas: fitur ciutkan "Perlu Perhatian" (p13) tetap bekerja
     barisLama.parentNode.insertBefore(baris, barisLama);
-    baris.appendChild(panelTren); baris.appendChild(ac);
+    baris.appendChild(panelTren); baris.after(ac); ac.classList.add('p126-ac-bawah'); // v2026.10.147 (DN-261130-222611-682): Perlu Perhatian di bawah grafik; kanan = Produk Terlaris
     const tg = panelTren.querySelector('.web-panel-header .web-chart-toggle');
     if (tg) { const bar = document.createElement('div'); bar.className = 'p39-ov-kapsul'; bar.appendChild(tg); panelTren.insertBefore(bar, wadah); }
     // Distribusi Stock Rendah + Produk Terlaris berdampingan (lebih ringkas)
     const terlaris = el('ov-produk-terlaris-body') && el('ov-produk-terlaris-body').closest('.web-panel');
     if (terlaris && barisLama.children.length) { barisLama.appendChild(terlaris); barisLama.classList.add('p39-ov-baris2'); }
-    const sinkronCiut = () => baris.classList.toggle('p39-ciut', ac.classList.contains('p13-ciut'));
+    const sinkronCiut = () => { }; // v2026.10.147: Perlu Perhatian tidak lagi di kolom kanan grafik
     new MutationObserver(sinkronCiut).observe(ac, { attributes: true, attributeFilter: ['class'] });
     sinkronCiut();
     try { p13AcTerapkan_(); } catch (e) { }
@@ -75922,7 +75924,7 @@ const p62DokRenderAsli_ = dokRender;
 dokRender = function (zonaId) {
   const h = p62DokRenderAsli_.apply(this, arguments);
   try {
-    const z = el(zonaId), st = DOK[zonaId], wadah = z && z.querySelector('.dok-daftar'); if (!wadah || !st) return h;
+    const st = DOK[zonaId], wadah = dokWadah_(zonaId); if (!wadah || !st) return h; // v2026.10.147
     Array.from(wadah.children).forEach((n, i) => {
       const f = st.files[i]; if (!f || n.querySelector('.p62-ukuran')) return;
       const s = document.createElement('small'); s.className = 'p62-ukuran'; n.appendChild(s);
@@ -77317,7 +77319,7 @@ dokRender = function (zonaId) {
   const r = p66DokRenderAsli_.apply(this, arguments);
   try {
     if (zonaId === 'fin2-dok-zona') {
-      const w = el(zonaId) && el(zonaId).querySelector('.dok-daftar');
+      const w = dokWadah_(zonaId); // v2026.10.147
       if (w && !w.querySelector('.p66-tambah')) w.insertAdjacentHTML('beforeend', `<div class="p66-tambah" role="button" tabindex="0" title="Tambah struk / invoice (klik, seret, atau Ctrl+V)" aria-label="Tambah dokumen">${P66_IKON_KLIP}</div>`);
       if (w) w.querySelectorAll('.dok-item').forEach(it => { if (!it.title || /\.(pdf|jpe?g|png)$/i.test(it.title)) it.title = 'Klik untuk memperbesar'; });
     }
@@ -90925,7 +90927,7 @@ dokRender = function (zonaId) {
   return r;
 };
 function p103DokHias_(zonaId) {
-  const z = el(zonaId), st = DOK[zonaId], wadah = z && z.querySelector('.dok-daftar'); if (!wadah || !st) return;
+  const st = DOK[zonaId], wadah = dokWadah_(zonaId); if (!wadah || !st) return; // v2026.10.147
   const items = Array.from(wadah.querySelectorAll(':scope > .dok-item'));
   if (!items.length) return;
   items.forEach((n, i) => {
@@ -92130,13 +92132,19 @@ function p105Maskot() {
     <path d="M104 64l3-6M106 70l6-2M103 90l2 6" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round"/>
     <text x="24" y="10" font-size="11" font-weight="700" fill="#f59e0b" font-family="system-ui">z z</text></svg>`;
 }
-const P105_OFF = { tampil: false, t: 0 };
+const P105_OFF = { tampil: false, t: 0, aksi: 0, jam: 0 };
+// v2026.10.147 (DN-261130-180445-207): kartu "Koneksi terputus" HANYA muncul bila Owner baru saja membuka/refresh halaman
+// atau melakukan sesuatu (klik / ketik / kirim) saat internet putus - bukan karena penyegaran otomatis di latar.
+document.addEventListener('pointerdown', () => { P105_OFF.aksi = Date.now(); }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === 'F5' || e.ctrlKey || e.metaKey) P105_OFF.aksi = Date.now(); }, true);
+function p105BolehTampil_() { return Date.now() - P105_OFF.aksi < 8000 || (window.performance && performance.now() < 20000); }
 function p105OfflineTampil(on, pesan) {
   let w = el('p105-offline');
   if (on) {
     if (!w) { w = document.createElement('div'); w.id = 'p105-offline'; w.setAttribute('role', 'status'); document.body.appendChild(w); }
     w.innerHTML = `${p105Maskot()}<div><b>Koneksi terputus</b><span>${p105E(pesan || 'Kabel internetnya tercabut nih. Data yang sedang dikerjakan tetap aman - otomatis tersambung lagi.')}</span></div><button type="button" onclick="p105OfflineCoba()">Coba lagi</button><button type="button" onclick="p105OfflineTampil(false)" title="Tutup" aria-label="Tutup" style="background:transparent;color:#d6d3d1;padding:7px 6px;">✕</button>`;
     requestAnimationFrame(() => w.classList.add('tampil')); P105_OFF.tampil = true; P105_OFF.t = Date.now();
+    clearTimeout(P105_OFF.jam); P105_OFF.jam = setTimeout(() => p105OfflineTampil(false), 12000); // v2026.10.147: hilang sendiri, muncul lagi hanya saat ada aksi yang gagal
   } else if (w && P105_OFF.tampil) { w.classList.remove('tampil'); P105_OFF.tampil = false; }
 }
 async function p105OfflineCoba() {
@@ -92147,7 +92155,7 @@ async function p105OfflineCoba() {
     p105OfflineTampil(true, 'Masih belum tersambung. Cek Wi-Fi / data seluler, lalu coba lagi.');
   }
 }
-window.addEventListener('offline', () => p105OfflineTampil(true));
+window.addEventListener('offline', () => { if (p105BolehTampil_()) p105OfflineTampil(true); }); // v2026.10.147 (DN-207)
 window.addEventListener('online', () => { if (P105_OFF.tampil) { p105OfflineTampil(false); try { pgrToast('✅ Internet tersambung lagi'); } catch (e) { } } });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && P105_OFF.tampil) p105OfflineCoba(); }); // v2026.10.138 (DN-151): kembali ke tab -> diperiksa ulang
 (function () {
@@ -92155,7 +92163,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && P1
   const asli = window.fetch.bind(window);
   const f = function (input) {
     return asli.apply(window, arguments).then(r => { if (P105_OFF.tampil && Date.now() - P105_OFF.t > 1500) p105OfflineTampil(false); return r; }, e => {
-      try { const u = String((input && input.url) || input || ''); if (/supabase\.co\/functions/.test(u) && (navigator.onLine === false || /Failed to fetch|Load failed|NetworkError/i.test(String(e && e.message)))) p105OfflineTampil(true); } catch (x) { }
+      try { const u = String((input && input.url) || input || ''); if (/supabase\.co\/functions/.test(u) && (navigator.onLine === false || /Failed to fetch|Load failed|NetworkError/i.test(String(e && e.message))) && p105BolehTampil_()) p105OfflineTampil(true); /* v2026.10.147 (DN-207) */ } catch (x) { }
       throw e;
     });
   };
@@ -94311,6 +94319,12 @@ p75BarisKanal_ = function () {
   const B = p107BarisKanalAsli_.apply(this, arguments);
   try {
     if (!B || !B.rows) return B;
+    if (B.p120) { // v2026.10.147 (DN-798): sumber kartu & baris sama -> tidak menebak selisih dari teks; hanya pilihan "+ Belum dibayar / + Dibatalkan" yang ditampilkan terpisah
+      const A = typeof p120Angka_ === 'function' ? p120Angka_() : null, t = (A && A.total) || {}, ik = typeof p121Ikut_ === 'function' ? p121Ikut_() : {};
+      const tambah = (ik.bb ? t.nilaiBelumBayar || 0 : 0) + (ik.btl ? t.nilaiBatal || 0 : 0);
+      if (tambah >= 1) { const adj = { kanal: [ik.bb ? 'Belum dibayar' : '', ik.btl ? 'Dibatalkan' : ''].filter(Boolean).join(' + ') + ' (ikut omzet, tanpa laba)', toko: 'adj', pesanan: 0, omzet: tambah, hpp: 0, potongan: 0, ops: 0, iklan: 0, laba: 0, adj: true, pilihan: true }; B.rows = B.rows.concat([adj]); B.adj = adj; }
+      return B;
+    }
     const kartu = { omzet: p107AngkaTeks_('fin2-kpi-omzet'), hpp: p107AngkaTeks_('fin2-kpi-hpp'), potongan: p107AngkaTeks_('fin2-kpi-potongan') };
     const sum = f => B.rows.reduce((t, x) => t + (x[f] || 0), 0);
     const adj = { kanal: 'Belum terbagi ke channel', toko: 'adj', pesanan: 0, omzet: 0, hpp: 0, potongan: 0, ops: 0, iklan: 0, laba: 0, adj: true };
@@ -94327,7 +94341,7 @@ p75RenderUntungRugi_ = function () {
     const B = p75BarisKanal_(), w = el('p75-ur'); if (!B || !B.adj || !w) return r;
     const tot = w.querySelector('tr.total'); if (!tot || w.querySelector('tr.p107-adj')) return r;
     const x = B.adj, sel = v => `<td class="${v < 0 ? 'minus' : ''}">${fin2Rp(v)}</td>`;
-    tot.insertAdjacentHTML('beforebegin', `<tr class="p107-adj" title="Selisih antara total di kartu atas (Laporan Keuangan) dan jumlah per channel - mis. pesanan tanpa channel / HPP koreksi stok / potongan yang belum terbagi. Total di bawah = kartu atas."><td>Belum terbagi ke channel</td><td>-</td><td>${fin2Rp(x.omzet)}</td>${sel(-x.hpp)}${sel(-x.potongan)}${sel(0)}${sel(0)}<td class="${x.laba >= 0 ? 'plus' : 'minus'}">${fin2Rp(x.laba)}</td><td>-</td></tr>`);
+    tot.insertAdjacentHTML('beforebegin', x.pilihan ? `<tr class="p107-adj" title="Omzet pesanan belum dibayar / dibatalkan yang Anda pilih ikut dihitung di kartu Omzet (laba tetap hanya dari pesanan dibayar)."><td>${p75E(x.kanal)}</td><td></td>${sel(x.omzet)}${sel(0)}${sel(0)}${sel(0)}${sel(0)}${sel(0)}</tr>` : `<tr class="p107-adj" title="Selisih antara total di kartu atas (Laporan Keuangan) dan jumlah per channel - mis. pesanan tanpa channel / HPP koreksi stok / potongan yang belum terbagi. Total di bawah = kartu atas."><td>Belum terbagi ke channel</td><td>-</td><td>${fin2Rp(x.omzet)}</td>${sel(-x.hpp)}${sel(-x.potongan)}${sel(0)}${sel(0)}<td class="${x.laba >= 0 ? 'plus' : 'minus'}">${fin2Rp(x.laba)}</td><td>-</td></tr>`);
   } catch (e) { }
   return r;
 };
@@ -96539,7 +96553,7 @@ function p110AksiBar_() {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'web-chart-toggle-btn p121-peny-btn'; b.innerHTML = '<span>✎ Tambah / kurangi barang</span>';
       b.title = 'Pembeli menambah pesanan & transfer manual, atau barang dikurangi karena stok kosong';
       b.onclick = e => { e.stopPropagation(); p121PenyBuka(kunci); };
-      urut.push(pisah(), b);
+      // v2026.10.147 (DN-261130-223724-324): tombol dipasang di kanan atas kartu "Produk dibeli" (p126PenyPasang_), tidak di bilah aksi
     }
     // DN-162: batalkan pesanan manual
     if (o && o.sumber === 'PO Sales' && !/batal|cancel|selesai|complete/i.test(String(o.status || ''))) {
@@ -101953,7 +101967,11 @@ function p120IsiKpi_(A) {
 }
 function p120BarisKanal_(A) {
   const R = Object.values(A.rasio || {});
-  return { rows: (A.baris || []).map(x => ({ kanal: x.kanal, toko: x.toko === 'Conner' ? 'cnr' : 'wgc', tokoAsli: x.toko, pesanan: x.pesanan, omzet: x.omzet, hpp: x.hpp, potongan: x.potongan, ops: x.ops, iklan: x.iklan, laba: x.laba })),
+  // v2026.10.147 (DN-261130-222212-798): potongan & laba per baris = mode kartu atas (Prediksi / Dana cair: Total Biaya Marketplace) -> jumlah baris = kartu, 100%
+  const t = A.total || {}, pred = t.potPrediksi !== undefined && (typeof p122KpiMode_ !== 'function' || p122KpiMode_() !== 'aktual');
+  const pot = x => pred ? (x.potPrediksi !== undefined ? x.potPrediksi : x.potongan) : (x.biayaMp !== undefined && t.biayaMp !== undefined ? x.biayaMp : x.potongan);
+  const lab = x => pred ? (x.labaPrediksi !== undefined ? x.labaPrediksi : x.laba) : x.laba;
+  return { rows: (A.baris || []).map(x => ({ kanal: x.kanal, toko: x.toko === 'Conner' ? 'cnr' : 'wgc', tokoAsli: x.toko, pesanan: x.pesanan, omzet: x.omzet, hpp: x.hpp, potongan: pot(x), ops: x.ops, iklan: x.iklan, laba: lab(x) })),
     prediksi: R.some(r => r.prediksi), ops: (A.total || {}).ops || 0, iklan: (A.total || {}).iklan || 0, p120: true };
 }
 document.addEventListener('click', e => {
@@ -101976,7 +101994,7 @@ async function p120Buktikan(toko, kanal) {
   if (!d || !d.success) { w.innerHTML = '<div style="color:var(--web-danger)">Gagal memuat rincian.</div>'; return; }
   const L = d.rinci || [], S = L.reduce((t, x) => { ['omzet', 'cair', 'hpp', 'ops', 'iklan', 'laba'].forEach(f => t[f] += x[f] || 0); return t; }, { omzet: 0, cair: 0, hpp: 0, ops: 0, iklan: 0, laba: 0 });
   P120.rinciTerakhir = { toko, kanal, L };
-  w.innerHTML = `<div class="ring"><div><small>Pesanan</small><b>${L.length.toLocaleString('id-ID')}</b></div><div><small>Omzet</small><b>${p120Rp(S.omzet)}</b></div><div><small>Dana cair</small><b>${p120Rp(S.cair)}</b></div><div><small>HPP</small><b>${p120Rp(S.hpp)}</b></div><div><small>Ops + iklan</small><b>${p120Rp(S.ops + S.iklan)}</b></div><div><small>Laba bersih</small><b class="${S.laba < 0 ? 'min' : 'plus'}">${p120Rp(S.laba)}</b></div></div>
+  w.innerHTML = `${typeof p126KenapaMinus_ === 'function' ? p126KenapaMinus_(L, kanal) : ''}<div class="ring"><div><small>Pesanan</small><b>${L.length.toLocaleString('id-ID')}</b></div><div><small>Omzet</small><b>${p120Rp(S.omzet)}</b></div><div><small>Dana cair</small><b>${p120Rp(S.cair)}</b></div><div><small>HPP</small><b>${p120Rp(S.hpp)}</b></div><div><small>Ops + iklan</small><b>${p120Rp(S.ops + S.iklan)}</b></div><div><small>Laba bersih</small><b class="${S.laba < 0 ? 'min' : 'plus'}">${p120Rp(S.laba)}</b></div></div>
     <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><span style="color:var(--web-text-dim);flex:1">Klik baris untuk membuka kartu pesanan di Penjualan. <span class="est">≈</span> = dana cair masih perkiraan tarif (API marketplace belum memberi rincian).</span><button type="button" class="web-btn-secondary" style="margin:0" onclick="p120BukaPenjualan('${p120A(toko)}','${p120A(kanal)}')">Buka semua di Penjualan ↗</button></div>
     <div class="wrap"><table><thead><tr><th>No pesanan</th><th>Tanggal</th><th>Omzet</th><th>Dana cair</th><th>HPP</th><th>Ops</th><th>Iklan</th><th>Laba</th></tr></thead><tbody>
     ${L.map(x => `<tr data-no="${p120A(x.no)}"><td class="wp-mono">${p120E(x.no)}</td><td>${p120E(x.tanggal)}</td><td>${p120Rp(x.omzet)}</td><td>${/tarif/.test(x.sumberDana) ? '<span class="est">≈</span> ' : ''}${p120Rp(x.cair)}</td><td>${p120Rp(-x.hpp)}${x.tanpaHpp ? ' <span class="est" title="barang tanpa Harga Modal">⚠</span>' : ''}</td><td>${p120Rp(-x.ops)}</td><td>${p120Rp(-x.iklan)}</td><td class="${x.laba < 0 ? 'min' : 'plus'}">${p120Rp(x.laba)}</td></tr>`).join('') || '<tr><td colspan="8" style="text-align:center">Tidak ada pesanan.</td></tr>'}
@@ -102695,7 +102713,7 @@ function p121AntreTambah(daftar, jenis) {
   (daftar || []).forEach(o => {
     if (!o) return; const k = wpGabunganKunciUnik(o);
     const ada = A.items.find(x => x.k === k && x.jenis === jenis);
-    if (ada) { ada.o = o; return; }
+    if (ada) { ada.o = o; if (ada.dicetak) { ada.dicetak = 0; ada.siap = false; ada.t = Date.now(); n++; } return; } // v2026.10.147 (DN-261130-175604-989): klik Cetak lagi = cetak ulang (dulu "Antrean kosong" karena sudah tercatat dicetak)
     A.items.push({ k, jenis, no: String(o.noReferensi || ''), sumber: o.sumber || '', toko: o.toko || '', t: Date.now(), siap: false, o }); n++;
   });
   A.kecil = false; A.tab = jenis; p121AntreSimpan_(); p121AntreRender();
@@ -102747,19 +102765,31 @@ function p121AntreUlang(k, j) { const o = (wpGabunganCache || []).find(x => wpGa
 async function p121AntreCetak() {
   const A = p121AntreMuat_(), siap = A.items.filter(x => (A.tab === 'semua' || x.jenis === A.tab) && x.siap && !x.dicetak);
   if (!siap.length) return;
+  // v2026.10.147 (DN-989): browser hanya mengizinkan 1 jendela per klik - semua jendela cetak dibuka SEKARANG (sebelum menunggu apa pun),
+  // lalu dipakai berurutan oleh label / invoice / surat jalan. Dokumen ditandai "dicetak" hanya bila jendelanya benar-benar terbuka.
+  const jenisAda = ['label', 'invoice', 'sj'].filter(j => siap.some(x => x.jenis === j && p121AntreOrder_(x)));
+  const pra = jenisAda.map(() => window.open('', '_blank'));
+  if (pra.some(t => !t)) { pra.forEach(t => { try { t && t.close(); } catch (e) { } }); omniNotif('Jendela cetak diblokir browser - izinkan pop-up untuk situs ini, lalu klik Cetak lagi.'); return; }
+  pra.forEach(t => { try { t.document.write('<p style="font:14px system-ui;padding:20px">Menyiapkan dokumen…</p>'); } catch (e) { } });
+  const bukaAsli = window.open; let iPra = 0;
+  window.open = function (u, n) { if (!u && n === '_blank' && iPra < pra.length) return pra[iPra++]; return bukaAsli.apply(window, arguments); };
   window.P121_LANGSUNG = true;
   try {
-    for (const j of ['label', 'invoice', 'sj']) {
+    for (const j of jenisAda) {
       const grup = siap.filter(x => x.jenis === j), daftar = grup.map(p121AntreOrder_).filter(Boolean);
       if (!daftar.length) continue;
-      if (j === 'label') await p101CetakLabel(daftar);
-      else if (j === 'invoice') await p119CetakInvoice(daftar);
-      else await p102SjMassal(daftar);
+      const iSebelum = iPra;
+      try {
+        if (j === 'label') await p101CetakLabel(daftar);
+        else if (j === 'invoice') await p119CetakInvoice(daftar);
+        else await p102SjMassal(daftar);
+      } catch (e) { omniToast('Cetak ' + P121_JENIS_CETAK[j] + ' gagal: ' + (e.message || e), 'error'); continue; }
+      if (iPra === iSebelum) continue; // jendela tidak dipakai = tidak dicetak, tetap di antrean
       const t = Date.now();
       grup.forEach(x => { x.dicetak = t; x.nCetak = (x.nCetak || 0) + 1; A.riwayat.push({ k: x.k, jenis: x.jenis, no: x.no, sumber: x.sumber, t }); });
     }
   } catch (e) { omniToast('Cetak gagal: ' + (e.message || e), 'error'); }
-  finally { window.P121_LANGSUNG = false; p121AntreSimpan_(); p121AntreRender(); }
+  finally { window.open = bukaAsli; pra.slice(iPra).forEach(t => { try { t.close(); } catch (e) { } }); window.P121_LANGSUNG = false; p121AntreSimpan_(); p121AntreRender(); }
 }
 // tombol cetak di baris Daftar Pesanan -> antrean (Cetak Label / Invoice / Surat Jalan)
 document.addEventListener('click', e => {
@@ -104550,6 +104580,17 @@ body.gai-aktif .p87-binder { display: none !important; }
 
 /* ---------- DN-421: Produk Terlaris di Beranda (ikut rentang waktu) ---------- */
 #p124-terlaris { margin-top: 14px; }
+#ov-view-dashboard .p39-ov-baris > #p124-terlaris { margin: 0 !important; min-width: 0; max-height: 420px; overflow: auto; } /* v2026.10.147: kolom kanan grafik */
+#ov-view-dashboard .p39-ov-baris > #p124-terlaris .p124-tl-list { grid-template-columns: 1fr; gap: 8px; }
+#p124-terlaris .web-panel-header { display: flex; align-items: center; justify-content: space-between; }
+#p124-terlaris .web-panel-header > span:first-child { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#p124-terlaris #p124-tl-periode { font-size: 12px; }
+#p124-terlaris .p126-tl-semua { white-space: nowrap; flex: none; border: 0; background: none; color: var(--brand, #0B5560); font: 600 12px inherit; cursor: pointer; padding: 2px 4px; }
+#p124-terlaris .p124-tl { grid-template-columns: 24px 40px minmax(0, 1fr) auto !important; }
+#p124-terlaris .p124-tl .ft { width: 40px; height: 40px; border-radius: 8px; overflow: hidden; background: #F1F4F5; border: 1px solid #E1E7E8; display: grid; place-items: center; }
+#p124-terlaris .p124-tl .ft img { width: 100%; height: 100%; object-fit: cover; display: block; }
+#p124-terlaris .p124-tl .ft i { width: 16px; height: 16px; border-radius: 4px; background: #D8E0E2; }
+#ov-view-dashboard .omxac.p126-ac-bawah { margin: 14px 0 0 !important; }
 #p124-terlaris .p124-tl-list { display: grid; gap: 8px 28px; padding: 4px 2px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
 #p124-terlaris .p124-tl { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: 13px; }
 #p124-terlaris .p124-tl .rk { width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center; font-weight: 800; font-size: 12px; background: #eef5f6; color: #0B5560; }
@@ -104657,6 +104698,8 @@ if (typeof p120IsiKpi_ === 'function') {
 }
 
 /* ================= DN-421 · Beranda: Produk Terlaris ikut rentang waktu ================= */
+// v2026.10.147 (DN-261130-222611-682 / DN-261130-223427-438): SUMBER = Penjualan › Daftar Pesanan (per Produk) - aksi lihat_produk_terjual
+// dengan cache memori P75.pt + salinan lokal (pmSnap) yang SAMA; Beranda tidak menghitung sendiri. Rekap Beranda hanya cadangan saat memuat.
 function p124TerlarisHitung_(maks) {
   if (typeof ovRekap === 'undefined' || !ovRekap || !ovRekap.produk) return null;
   const mulai = ovTanggalMulaiAktif, akhir = ovTanggalAkhirAktif, qty = {};
@@ -104664,20 +104707,40 @@ function p124TerlarisHitung_(maks) {
   const total = Object.values(qty).reduce((a, b) => a + b, 0);
   return { total, daftar: Object.keys(qty).filter(s => qty[s] > 0).sort((a, b) => qty[b] - qty[a]).slice(0, maks || 10).map(s => ({ sku: s, nama: (ovRekap.nama || {})[s] || s, qty: qty[s] })) };
 }
+function p126TerlarisData_() {
+  const dari = ovTanggalMulaiAktif, sampai = ovTanggalAkhirAktif; if (!dari || !sampai || typeof P75 === 'undefined') return null;
+  const k = dari + '|' + sampai;
+  if (!P75.pt[k] && typeof pmSnapBaca === 'function') { const sn = pmSnapBaca('p75_pp|' + currentUserEmail() + '|' + k); if (sn) P75.pt[k] = sn; }
+  if (typeof p75BolehMuat_ === 'function' && p75BolehMuat_(P75.ptJalan, 'pp' + k)) {
+    postJson({ aksi: 'lihat_produk_terjual', dari, sampai, email: currentUserEmail() }, 120000, !!P75.pt[k]).then(d => {
+      if (!d || !d.success) throw new Error((d && d.error) || 'gagal');
+      P75.pt[k] = d; P75.ptJalan['pp' + k] = 'ok'; try { pmSnapSimpan('p75_pp|' + currentUserEmail() + '|' + k, d); } catch (e) { }
+      if (ovTanggalMulaiAktif === dari && ovTanggalAkhirAktif === sampai) p124TerlarisRender();
+    }).catch(() => { P75.ptJalan['pp' + k] = Date.now(); });
+  }
+  const d = P75.pt[k]; if (!d) return null;
+  const L = (d.daftar || []).filter(x => Number(x.qty) > 0).slice().sort((a, b) => b.qty - a.qty), total = L.reduce((t, x) => t + (Number(x.qty) || 0), 0);
+  return { total, daftar: L.slice(0, 10), sumber: 'pesanan' };
+}
+function p126FotoSku_(sku) {
+  try { const S = String(sku || '').toUpperCase(), p = (typeof produkRingan !== 'undefined' && produkRingan && produkRingan.d || []).find(x => String(x.sku).toUpperCase() === S); return p ? p.foto : ''; } catch (e) { return ''; }
+}
 function p124TerlarisRender() {
   const v = el('ov-view-dashboard'); if (!v) return;
   let p = el('p124-terlaris');
   if (!p) {
     p = document.createElement('div'); p.id = 'p124-terlaris'; p.className = 'web-panel';
-    p.innerHTML = '<div class="web-panel-header"><span><span class="oi oi-star" aria-hidden="true"></span> Produk Terlaris <small id="p124-tl-periode" style="font-weight:500;color:var(--web-text-dim)"></small></span></div><div class="p124-tl-list" id="p124-tl-list"></div>';
-    const atas = v.querySelector('.p39-ov-baris'); if (atas) atas.after(p); else v.appendChild(p);
+    p.innerHTML = '<div class="web-panel-header"><span><span class="oi oi-star" aria-hidden="true"></span> Produk Terlaris <small id="p124-tl-periode" style="font-weight:500;color:var(--web-text-dim)"></small></span><button type="button" class="p126-tl-semua" onclick="location.hash=\'#pesanan/semua\'; setTimeout(() => { try { wpGabunganSubTab(\'produk\'); } catch (e) { } }, 600);" title="Buka Penjualan › Daftar Pesanan (per Produk)">Semua ›</button></div><div class="p124-tl-list" id="p124-tl-list"></div>';
   }
-  const h = p124TerlarisHitung_(10), L = el('p124-tl-list'); if (!L) return;
+  const atas = v.querySelector('.p39-ov-baris');
+  if (atas && p.parentElement !== atas) atas.appendChild(p); else if (!atas && !p.parentElement) v.appendChild(p);
+  const h = p126TerlarisData_() || p124TerlarisHitung_(10), L = el('p124-tl-list'); if (!L) return;
   const lbl = el('p124-tl-periode'); if (lbl) lbl.textContent = ovTanggalMulaiAktif === ovTanggalAkhirAktif ? '· ' + ovTanggalMulaiAktif : '· ' + ovTanggalMulaiAktif + ' – ' + ovTanggalAkhirAktif;
   if (!h) { L.innerHTML = '<div class="p124-tl-kosong">Memuat…</div>'; return; }
   if (!h.daftar.length) { L.innerHTML = '<div class="p124-tl-kosong">Belum ada penjualan di periode ini.</div>'; return; }
-  const top = h.daftar[0].qty || 1;
-  L.innerHTML = h.daftar.map((x, i) => `<div class="p124-tl" title="${p124E(x.sku)}"><span class="rk">${i + 1}</span><span class="nm"><b>${p124E(x.nama)}</b><span class="bar"><i style="width:${Math.max(4, Math.round(x.qty / top * 100))}%"></i></span></span><span class="q">${Number(x.qty).toLocaleString('id-ID')}<small>${h.total ? Math.round(x.qty / h.total * 100) : 0}%</small></span></div>`).join('');
+  const top = h.daftar[0].qty || 1, tot = h.total || 1;
+  L.innerHTML = h.daftar.map((x, i) => { const f = x.foto || p126FotoSku_(x.sku), src = f ? (typeof p43Thumb === 'function' ? p43Thumb(f, 80) : f) : '';
+    return `<div class="p124-tl" title="${p124E(x.sku)}"><span class="rk">${i + 1}</span><span class="ft">${src ? `<img src="${p124E(src)}" alt="" loading="lazy">` : '<i aria-hidden="true"></i>'}</span><span class="nm"><b>${p124E(x.nama || x.sku)}</b><span class="bar"><i style="width:${Math.max(4, Math.round(x.qty / top * 100))}%"></i></span></span><span class="q">${Number(x.qty).toLocaleString('en-US')}<small>${Math.round(x.qty / tot * 100)}%</small></span></div>`; }).join('');
 }
 if (typeof ovRenderDariRekap === 'function') {
   const p124OvAsli_ = ovRenderDariRekap;
@@ -104836,7 +104899,7 @@ function p124BeliKomposer_() {
   ta.addEventListener('input', tumbuh);
   ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); try { pmSpKotakProses(); } catch (er) { } } });
   const st = w.querySelector('.p124-sp-st'), status = el('p117-beli-status'), log = el('p117-beli-log'), daftar = zona.querySelector('.dok-daftar');
-  if (daftar) st.appendChild(daftar);
+  if (daftar) { daftar.dataset.dokZona = zona.id; st.appendChild(daftar); } // v2026.10.147 (DN-668): dokRender tetap menemukan daftar file
   if (status) st.appendChild(status);
   if (log) { const b = document.createElement('button'); b.type = 'button'; b.className = 'p124-sp-log'; b.textContent = 'Log'; b.title = 'Lihat langkah pembacaan'; b.onclick = () => w.classList.toggle('log-buka'); st.appendChild(b); w.appendChild(log); }
   zona.classList.add('p124-dok-sembunyi');
@@ -105104,29 +105167,30 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
    ===================================================================================================== */
 html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web { --web-bg: #F4F6F6 !important; --web-panel: #FFFFFF !important; --web-border: #E1E7E8 !important; --web-text: #13262A !important; --web-text-dim: #5A6B70 !important; }
 html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-shell { background: var(--bg) !important; }
-/* menu samping terang */
-html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-sidebar { background: var(--surface) !important; border-right: 1px solid var(--border) !important; box-shadow: none !important; }
-html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-sidebar .web-nav-item { color: #33474B !important; font-weight: 600 !important; border-radius: var(--r-sm) !important; }
-html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-sidebar .web-nav-item::before { opacity: .78; filter: brightness(0) saturate(100%) invert(30%) sepia(10%) saturate(800%) hue-rotate(145deg) brightness(92%); }
-html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-sidebar .web-nav-item:hover { background: #F1F5F5 !important; color: var(--text) !important; }
-html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-sidebar .web-nav-item.active:not(.web-nav-sub) { background: var(--brand-soft) !important; color: var(--brand) !important; box-shadow: inset 3px 0 0 var(--brand) !important; font-weight: 700 !important; }
-html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-sidebar .web-nav-item.active:not(.web-nav-sub)::before { opacity: 1; filter: brightness(0) saturate(100%) invert(24%) sepia(53%) saturate(1000%) hue-rotate(150deg) brightness(88%); }
-html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-sidebar .web-nav-sub { color: var(--muted) !important; font-weight: 500 !important; border-left-color: var(--border) !important; }
-html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-sidebar .web-nav-sub:hover { color: var(--text) !important; background: #F4F7F7 !important; }
-html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-sidebar .web-nav-sub.active { color: var(--brand) !important; background: transparent !important; box-shadow: inset 2px 0 0 var(--brand) !important; font-weight: 700 !important; }
-html.p123-gd body:not(.tema-gelap) #app-web .web-nav .p123-nav-label { color: var(--faint) !important; font-size: 11px !important; letter-spacing: .08em; }
-html.p123-gd.p117-odoo body:not(.tema-gelap) .p92-sbkaki { background: linear-gradient(180deg, rgba(255,255,255,0), #fff 22%) !important; }
-html.p123-gd.p117-odoo body:not(.tema-gelap) .p92-sbkaki, html.p123-gd.p117-odoo body:not(.tema-gelap) .p92-sbkaki * { color: var(--muted) !important; }
-html.p123-gd.p117-odoo body:not(.tema-gelap) .p86-lipat, html.p123-gd.p117-odoo body:not(.tema-gelap) .p92-sbkaki button { background: var(--surface) !important; border-color: var(--border) !important; color: var(--muted) !important; }
+/* v2026.10.147 (DN-942 / DN-701 / DN-610): menu samping GELAP (palet Odoo: slate #262A36, aksen teal Odoo #017E84) + bilah atas BERWARNA
+   (teal brand) - kiri & atas berbeda dari isi putih supaya terasa ERP. Isi tetap terang & bersih. Logo kembali gambar P86 (tulisan terang). */
+.p125-wordmark { display: none !important; }
+html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-sidebar { background: #262A36 !important; border-right: 0 !important; box-shadow: none !important; }
+html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-sidebar .web-nav-item { color: #C9CED8 !important; font-weight: 600 !important; border-radius: var(--r-sm) !important; }
+html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-sidebar .web-nav-item::before { opacity: .8; filter: brightness(0) invert(88%); }
+html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-sidebar .web-nav-item:hover { background: rgba(255,255,255,.06) !important; color: #fff !important; }
+html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-sidebar .web-nav-item.active:not(.web-nav-sub) { background: rgba(1,126,132,.32) !important; color: #fff !important; box-shadow: inset 3px 0 0 #2FB5BC !important; font-weight: 700 !important; }
+html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-sidebar .web-nav-item.active:not(.web-nav-sub)::before { opacity: 1; filter: brightness(0) invert(100%); }
+html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-sidebar .web-nav-sub { color: #9DA4B3 !important; font-weight: 500 !important; border-left-color: rgba(255,255,255,.10) !important; }
+html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-sidebar .web-nav-sub:hover { color: #fff !important; background: rgba(255,255,255,.05) !important; }
+html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-sidebar .web-nav-sub.active { color: #fff !important; background: transparent !important; box-shadow: inset 2px 0 0 #2FB5BC !important; font-weight: 700 !important; }
+html.p123-gd body:not(.tema-gelap) #app-web .web-nav .p123-nav-label { color: #7D8597 !important; font-size: 11px !important; letter-spacing: .08em; }
+html.p123-gd.p117-odoo body:not(.tema-gelap) .p92-sbkaki { background: linear-gradient(180deg, rgba(38,42,54,0), #262A36 22%) !important; }
+html.p123-gd.p117-odoo body:not(.tema-gelap) .p92-sbkaki, html.p123-gd.p117-odoo body:not(.tema-gelap) .p92-sbkaki * { color: #AEB4C2 !important; }
+html.p123-gd.p117-odoo body:not(.tema-gelap) .p86-lipat, html.p123-gd.p117-odoo body:not(.tema-gelap) .p92-sbkaki button { background: rgba(255,255,255,.06) !important; border-color: rgba(255,255,255,.12) !important; color: #C9CED8 !important; }
 html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-shell.web-sidebar-lipat:not(.web-menu-top) .web-nav-group .web-submenu-wrap,
-html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-shell.web-menu-top .web-submenu-wrap { background: var(--surface) !important; border: 1px solid var(--border) !important; box-shadow: var(--shadow-2) !important; }
-.p125-wordmark { display: none; }
-html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-shell:not(.web-menu-top) .p85-brand img.penuh { display: none !important; }
-html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-shell:not(.web-menu-top) .p125-wordmark { display: block; position: absolute; left: 60px; top: 13px; font: 800 21px/1 var(--font); letter-spacing: -.02em; color: var(--text); white-space: nowrap; }
-html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .p125-wordmark b { color: var(--accent); font-weight: 800; }
-html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-shell.web-sidebar-lipat:not(.web-menu-top) .p125-wordmark { display: none; }
-/* bilah atas */
-html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-topbar { background: var(--surface) !important; border-bottom: 1px solid var(--border) !important; box-shadow: none !important; }
+html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-shell.web-menu-top .web-submenu-wrap { background: #2E3341 !important; border: 1px solid rgba(255,255,255,.08) !important; box-shadow: var(--shadow-2) !important; }
+/* bilah atas: abu-abu lembut senada lembar kerja (beda dari isi putih, tidak mencolok) - catatan Owner 1 Des 2026 */
+html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-topbar { background: #E8ECEE !important; border-bottom: 1px solid #D6DDE0 !important; box-shadow: none !important; color: var(--text) !important; }
+html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-topbar #web-page-title { color: var(--text) !important; }
+html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-topbar :is(.web-topbar-breadcrumb, .web-topbar-tanggal, #p123-jejak) { color: var(--muted) !important; }
+html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-topbar .web-topbar-kanan > :is(button, a):not(.p86-ai-btn):not(.p92-lampu), html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-topbar .omtb-user, html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-topbar .web-sidebar-toggle { background: rgba(255,255,255,.7) !important; border-color: #D3DCDE !important; }
+html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-topbar .web-topbar-kanan > :is(button, a):not(.p86-ai-btn):not(.p92-lampu):hover, html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-topbar .omtb-user:hover { background: #fff !important; }
 /* kartu, KPI, panel */
 html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-panel, html.p123-gd.p117-odoo body:not(.tema-gelap) #app-web .web-kpi-card, html.p123-gd body:not(.tema-gelap) #app-web .fin2-kartu, html.p123-gd body:not(.tema-gelap) #app-web .fin2-kpi {
   background: var(--surface) !important; border: 1px solid var(--border) !important; border-radius: var(--r-md) !important; box-shadow: var(--shadow-1) !important; }
@@ -105410,6 +105474,68 @@ function p125LogoTema_() {
 [600, 1800, 4000].forEach(t => setTimeout(p125LogoTema_, t));
 </script>
 <!-- ===== PAKET 125 SELESAI ===== -->
+
+<!-- ===== PAKET 126 (v2026.10.147) ===== -->
+<style id="p126-css">
+/* DN-324: tombol Tambah / kurangi di kanan atas kartu Produk dibeli */
+.pjx-kartu h5.p126-h { display: flex; align-items: center; gap: 8px; }
+.pjx-kartu h5 .p126-peny { margin-left: auto; flex: none; display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 10px; border-radius: var(--r-pill, 999px); border: 1px solid var(--border-strong, #D3DCDE); background: var(--surface, #fff); color: var(--brand, #0B5560); font: 600 12px var(--font, inherit); cursor: pointer; text-transform: none; letter-spacing: 0; }
+.pjx-kartu h5 .p126-peny:hover { border-color: var(--brand, #0B5560); background: var(--brand-soft, #E8F3F4); }
+/* DN-302: kenapa laba minus */
+.p126-minus { border: 1px solid #F3D3D3; background: var(--danger-soft, #FDECEC); border-radius: var(--r-md, 12px); padding: 10px 12px; margin-bottom: 10px; font-size: 13px; color: var(--text, #13262A); }
+.p126-minus.aman { border-color: #CDEBD6; background: var(--money-in-soft, #E7F6EC); }
+.p126-minus b.j { display: block; font-size: 13.5px; margin-bottom: 6px; }
+.p126-minus ul { margin: 0; padding-left: 18px; display: grid; gap: 3px; }
+.p126-minus li span { color: var(--muted, #5A6B70); }
+.p126-minus .kilat { margin-top: 6px; font-size: 12px; color: var(--muted, #5A6B70); }
+</style>
+<script>
+/* ####################################################################################
+   PAKET 126 (v2026.10.147) - 1 Des 2026 · perubahan perilaku di tempat bertanda "v2026.10.147"; blok ini hanya fungsi baru.
+   #################################################################################### */
+// DN-261130-171910-302: ringkasan "kenapa laba minus" di jendela Bukti per pesanan (data = baris kartu laba yang sama)
+function p126KenapaMinus_(L, kanal) {
+  L = L || []; const rp = typeof gdRp === 'function' ? gdRp : (n => 'Rp ' + n);
+  const rugi = L.filter(x => (Number(x.laba) || 0) < 0); if (!L.length) return '';
+  const kilatTeks = '<div class="kilat">Pengiriman Kilat (kirim stok ke gudang Shopee) tidak dihitung sebagai penjualan maupun laba. Laba baru dihitung saat pembeli membayar pesanannya, dengan Harga Modal saat terjual.</div>';
+  if (!rugi.length) return `<div class="p126-minus aman"><b class="j">✓ Tidak ada pesanan rugi di ${p75E(kanal || 'channel ini')}</b>${kilatTeks}</div>`;
+  const grup = [
+    ['cair', 'Dana cair 0 / minus (refund, retur, biaya gudang marketplace)', x => (Number(x.cair) || 0) <= 0 && !/tarif/.test(x.sumberDana || '')],
+    ['hpp', 'Harga Modal lebih besar dari omzet (cek Harga Modal / satuan / bundling)', x => (Number(x.hpp) || 0) > (Number(x.omzet) || 0)],
+    ['est', 'Dana cair masih perkiraan tarif (API marketplace belum memberi angka asli)', x => /tarif/.test(x.sumberDana || '')],
+    ['ops', 'Biaya ops + iklan rata-rata melebihi margin kotor (pesanan bernilai kecil)', () => true]
+  ], sisa = rugi.slice(), baris = [];
+  grup.forEach(([k, label, f]) => { const g = sisa.filter(f); if (!g.length) return; g.forEach(x => sisa.splice(sisa.indexOf(x), 1)); baris.push(`<li><b>${g.length.toLocaleString('en-US')} pesanan · ${rp(g.reduce((t, x) => t + (Number(x.laba) || 0), 0))}</b> <span>- ${label}</span></li>`); });
+  const total = rugi.reduce((t, x) => t + (Number(x.laba) || 0), 0);
+  return `<div class="p126-minus"><b class="j">Kenapa ada laba minus? ${rugi.length.toLocaleString('en-US')} dari ${L.length.toLocaleString('en-US')} pesanan rugi, jumlah ${rp(total)}</b><ul>${baris.join('')}</ul>${kilatTeks}</div>`;
+}
+// DN-261130-223724-324: tombol "Tambah / kurangi" di kanan atas kartu Produk dibeli
+function p126PenyPasang_() {
+  if (typeof p121PenyBuka !== 'function') return;
+  document.querySelectorAll('#wp-gabungan-body tr.wp-gab-baris-aksi').forEach(tr => {
+    const utama = tr.previousElementSibling, kunci = utama && utama.dataset.kunci; if (!kunci) return;
+    const k = Array.from(tr.querySelectorAll('.pjx-kartu')).find(x => /Produk dibeli/i.test((x.querySelector('h5') || {}).textContent || '')); if (!k) return;
+    const h = k.querySelector('h5'); if (!h || h.querySelector('.p126-peny')) return;
+    const o = (typeof wpGabunganCache !== 'undefined' ? wpGabunganCache : []).find(x => wpGabunganKunciUnik(x) === kunci);
+    if (!o || o.sumber === 'PO Sales' || /cancel|batal/i.test(String(o.status || ''))) return;
+    h.classList.add('p126-h');
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'p126-peny'; b.textContent = '✎ Tambah / kurangi';
+    b.title = 'Pembeli menambah pesanan & transfer manual, atau barang dikurangi karena stok kosong';
+    b.onclick = e => { e.stopPropagation(); p121PenyBuka(kunci); };
+    h.appendChild(b);
+  });
+}
+(function () {
+  let jadwal = 0;
+  const amati = () => {
+    const body = el('wp-gabungan-body'); if (!body) { setTimeout(amati, 2000); return; }
+    new MutationObserver(() => { if (jadwal) return; jadwal = requestAnimationFrame(() => { jadwal = 0; try { p126PenyPasang_(); } catch (e) { } }); }).observe(body, { childList: true, subtree: true });
+    p126PenyPasang_();
+  };
+  amati();
+})();
+</script>
+<!-- ===== PAKET 126 SELESAI ===== -->
 
 
 </body>
