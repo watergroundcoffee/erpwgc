@@ -95,7 +95,7 @@
 (function () {
   'use strict';
   if (window.omxAnalitik) return;
-  var VERSI = 'v2026.10.147';
+  var VERSI = 'v2026.10.148';
   var URL_CADANGAN = 'https://cjqkllvcagrokswcesyp.supabase.co/functions/v1/goodang';
   // v2026.10.110 (Paket 90): dikirim tiap 20 menit / 200 catatan (dulu 5 menit / 50) - catatan tetap aman di IndexedDB, hemat panggilan server
   var KIRIM_TIAP_MS = 20 * 60000, KIRIM_TIAP_JUMLAH = 200, MAKS_ANTRE = 20000, SESI_DIAM_MS = 30 * 60000;
@@ -14040,7 +14040,7 @@ body > .log-tindakan { bottom: calc(14px + env(safe-area-inset-bottom, 0px)); ri
             <div class="harga-param-catatan-simulasi"><i>*Catatan: Parameter di sini murni untuk simulasi rekomendasi Harga Jual dan tidak memengaruhi atau tercatat di Laporan Keuangan.*</i></div>
             <div class="harga-param-cards" id="harga-param-cards"></div>
             <div class="harga-param-aksi">
-              <button class="web-btn-secondary" id="p88-btn-deteksi" onclick="p88DeteksiBiaya()" title="Biaya platform Shopee &amp; TikTok Shop dihitung dari pesanan selesai (API keuangan marketplace) dan diperbarui otomatis tiap hari. Baris API terkunci; biaya lain (pengemasan dsb.) tetap bisa ditambah.">🔄 Perbarui biaya dari API</button>
+              <!-- v2026.10.148 (DN-261202-121348-882): tombol "Perbarui biaya dari API" dihapus - Biaya Platform diisi manual / dari Laporan Penghasilan -->
               <button class="web-btn-primary" id="harga-param-btn-simpan" onclick="hargaSimpanParam()"><span class="oi oi-save" aria-hidden="true"></span> Simpan Parameter</button>
               <button class="web-btn-secondary" id="harga-param-btn-reset" onclick="hargaResetParam()">Kembalikan ke Tersimpan</button>
               <span class="status-text" id="harga-param-status" style="text-align:left;"></span>
@@ -34276,7 +34276,7 @@ function hargaSalinParam(p) {
     hasil[g] = {};
     HARGA_SEKSI.forEach(seksi => { hasil[g][seksi] = (Array.isArray(x[seksi]) ? x[seksi] : []).map(b => Object.assign({}, b)); });
     hasil[g].promosi = hargaPastikanBarisMarkup(hasil[g].promosi);
-    if (x.apiAktif) hasil[g].apiAktif = true; // v2026.10.137 (DN-194)
+    // v2026.10.148 (DN-261202-121248-188): tanpa penanda apiAktif - semua baris manual
   });
   if (hasil.tiktok) hasil.tokopedia = JSON.parse(JSON.stringify(hasil.tiktok)); // v2026.10.108 (DN-912): Tokopedia = TikTok Shop
   return hasil;
@@ -34289,7 +34289,7 @@ function hargaBarisKeDraft(b) {
     maks: b.tipe === 'Rp' || !(Number(b.maks) > 0) ? '' : hargaFmtAngka(b.maks)
   };
   if (b.peran === 'markup') d.peran = 'markup';
-  if (b.sumber === 'api') { d.sumber = 'api'; d.info = b.info || ''; } // v2026.10.137 (DN-194)
+  // v2026.10.148 (DN-188): baris bekas "API" tampil sebagai baris biasa (bisa diubah / dihapus)
   return d;
 }
 // Angka bersih -> teks mentah untuk input Tab 2
@@ -34333,7 +34333,7 @@ function hargaParamDariDraft(draft) {
         if (tipe === '%' && !markup) totalPersen += nominal;
         const hasil = { nama, nominal, tipe, maks };
         if (b.peran === 'markup') hasil.peran = 'markup';
-        if (b.sumber === 'api') { hasil.sumber = 'api'; hasil.info = b.info || ''; } // v2026.10.137 (DN-194)
+        // v2026.10.148 (DN-188): sumber 'api' tidak dibawa lagi
         return hasil;
       });
     });
@@ -36277,7 +36277,7 @@ function hargaRenderRingkasParam() {
   const jml = g => hargaDaftarBiayaGrup(g, p).filter(b => b.nominal > 0).length;
   box.innerHTML = `
     <span>Skema biaya aktif:</span>
-    ${HARGA_GRUP_BIAYA.map(g => `<span>${HARGA_GRUP_LABEL[g]} <b>${jml(g)} biaya</b></span>`).join('')}
+    ${HARGA_GRUP_BIAYA.filter(g => g !== 'tokopedia').map(g => `<span>${g === 'tiktok' ? 'TikTok Shop & Tokopedia' : HARGA_GRUP_LABEL[g]} <b>${jml(g)} biaya</b></span>`).join('')}
     <span>Margin global <b>${hargaFmtPersen(katalogMarginGlobalCache)}</b></span>
     ${preview ? '<span class="harga-preview-warn">Preview: kalkulator belum disimpan</span>' : ''}
     <button type="button" class="web-back-link" onclick="hargaGantiTab('param')">Ubah Kalkulator</button>`;
@@ -36287,7 +36287,7 @@ function hargaRenderRingkasParam() {
 /* ---------- Tab 2: Kalkulator Harga Jual (Card + Progressive Disclosure) ---------- */
 // Seksi yang sedang terbuka per card. Default: hanya Biaya Platform terbuka (Biaya Platform selalu terbuka).
 const hargaSeksiTerbuka = new Set();
-function hargaSeksiBuka(g, seksi) { return seksi === 'biaya' || hargaSeksiTerbuka.has(`${g}:${seksi}`); }
+function hargaSeksiBuka(g, seksi) { return true; } // v2026.10.148 (DN-261202-121314-542): semua seksi selalu terbuka (tanpa tombol ▶)
 
 function hargaDraftParam() {
   if (!hargaParamAktif) hargaParamAktif = hargaParamKeDraft(hargaParamTersimpan);
@@ -36334,7 +36334,7 @@ function hargaSeksiHtml(g, seksi) {
   const rows = x[seksi] || [];
   const idxMarkup = seksi === 'promosi' ? hargaIndexMarkup(x) : -1;
   const buka = hargaSeksiBuka(g, seksi);
-  const bisaToggle = seksi !== 'biaya';
+  const bisaToggle = false; // v2026.10.148 (DN-542): tidak ada tombol buka/tutup di seluruh halaman
   const judul = bisaToggle
     ? `<button type="button" class="harga-seksi-toggle" data-aksi="toggle" data-grup="${g}" data-seksi="${seksi}" aria-expanded="${buka}"><span class="harga-seksi-panah" aria-hidden="true">${buka ? '🔽' : '▶️'}</span>${HARGA_SEKSI_LABEL[seksi]}</button>`
     : `<div class="harga-seksi-judul">${HARGA_SEKSI_LABEL[seksi]}</div>`;
@@ -36349,8 +36349,9 @@ function hargaSeksiHtml(g, seksi) {
 }
 
 function hargaCardHtml(g) {
-  if (g === 'tokopedia') return `<div class="harga-card p88-toped" data-grup="tokopedia"><div class="harga-card-judul">Tokopedia</div><p class="p88-toped-isi" title="Tokopedia sudah menjadi bagian TikTok Shop sehingga potongannya sama. Ubah di kartu TikTok Shop, Tokopedia ikut otomatis.">Memakai biaya yang sama dengan <b>TikTok Shop</b>.</p></div>`;
-  const judul = { default: 'Offline (Harga Default)', shopee: 'Shopee', tiktok: 'TikTok Shop', tokopedia: 'Tokopedia' }[g];
+  if (g === 'tokopedia') return ''; // v2026.10.148 (DN-261202-121335-509): kartu Tokopedia dihapus - skema ikut kartu "TikTok Shop & Tokopedia"
+  if (g === 'tokopedia-lama') return `<div class="harga-card p88-toped" data-grup="tokopedia"><div class="harga-card-judul">Tokopedia</div><p class="p88-toped-isi" title="Tokopedia sudah menjadi bagian TikTok Shop sehingga potongannya sama. Ubah di kartu TikTok Shop, Tokopedia ikut otomatis.">Memakai biaya yang sama dengan <b>TikTok Shop</b>.</p></div>`;
+  const judul = { default: 'Offline (Harga Default)', shopee: 'Shopee', tiktok: 'TikTok Shop & Tokopedia', tokopedia: 'Tokopedia' }[g]; // v2026.10.148 (DN-509)
   return `
     <div class="harga-card" data-grup="${g}">
       <div class="harga-card-judul">${judul}</div>
@@ -85710,7 +85711,7 @@ function p88BmpTabel_(judul, x) {
   return `<h4>${escapeHtml(judul)} <small>dari ${x.pesanan} pesanan · total ${tot.toFixed(2).replace('.', ',')}%</small></h4><table>${x.biaya.map(b => `<tr><td>${escapeHtml(b.nama)}</td><td class="n">${String(b.persen).replace('.', ',')}%</td><td class="n" title="Rata-rata per pesanan">Rp ${Number(b.rataRp || 0).toLocaleString('id-ID')}</td></tr>`).join('')}</table>`;
 }
 async function p88DeteksiBiaya() {
-  if (typeof p116BiayaApiSegar_ === 'function') return p116BiayaApiSegar_(true); // v2026.10.137 (DN-194): langsung diterapkan, baris API terkunci
+  return p127LaporanPilih(); // v2026.10.148 (DN-261202-121248-188): tanpa API - buka Upload Laporan Penghasilan
   const btn = el('p88-btn-deteksi'); if (!btn || btn.disabled) return;
   const teks = btn.textContent; btn.disabled = true; btn.textContent = 'Mendeteksi…';
   try {
@@ -88132,8 +88133,8 @@ function p95KalibrasiTerapkan() {
   const s = el('harga-param-btn-simpan'); if (s) { s.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
 }
 (function () {
-  const ref = el('p88-btn-deteksi'); if (!ref || el('p95-btn-kal')) return;
-  ref.insertAdjacentHTML('beforebegin', '<button class="web-btn-secondary" id="p95-btn-kal" type="button" onclick="p95KalibrasiPilih()" title="Upload Laporan Penghasilan Shopee (Income sudah dilepas) dan/atau TikTok Shop (income .xlsx) - biaya asli per pesanan dihitung jadi tarif kalkulator">📊 Kalibrasi dari Laporan Penghasilan</button>');
+  const ref = el('harga-param-btn-simpan'); if (!ref || el('p95-btn-kal')) return; // v2026.10.148 (DN-188): tombol API dihapus -> sebelum Simpan Parameter
+  ref.insertAdjacentHTML('beforebegin', '<button class="web-btn-secondary" id="p95-btn-kal" type="button" onclick="p127LaporanPilih()" title="Upload Laporan Penghasilan bulan lalu - Shopee (Saya > Penghasilan Saya > Laporan Penghasilan, .xlsx) dan/atau TikTok Shop (Keuangan > Laporan penghasilan, .xlsx / .csv). Semua komponen biaya dibaca di browser lalu diisi ke kartu; tetap bisa diedit sebelum Simpan Parameter.">📊 Upload Laporan Penghasilan</button>');
 })();
 
 /* =============== 2) DN-811: Harga Live - SKU belum terhubung tetap bisa dicek & dikirim (pakai SKU Gudang) =============== */
@@ -100486,6 +100487,7 @@ async function p116BuktiKirim_(o, s, x, wadah) {
 
 /* ---------- DN-194: Kalkulator Harga - biaya platform otomatis dari API (24 jam sekali, Owner) ---------- */
 async function p116BiayaApiSegar_(paksa) {
+  return; // v2026.10.148 (DN-261202-121248-188): Biaya Platform tidak lagi diisi otomatis dari API (input manual + Laporan Penghasilan)
   if (P116.biayaJalan || typeof currentUser === 'undefined' || !currentUser || !currentUser.isOwner) return;
   try {
     if (!paksa) {
@@ -103212,13 +103214,30 @@ pgtBukaSubMenu = function (sub) {
 const P121_AI_JENIS = { teks: 'Teks / JSON', visi: 'Baca gambar (OCR)', copilot: 'Copilot (chat)', agen: 'Agen otomatis', universal: 'Penyedia universal', riset: 'Riset web' };
 async function p121AiMuat() {
   const w = el('p121-pgt-ai'); if (!w) return;
-  w.innerHTML = '<div class="p70-kecil">Memuat peta AI…</div>';
-  let d = null; try { d = await postJson({ aksi: 'ai_peta', email: currentUserEmail() }, 30000); } catch (e) { }
-  if (!d || !d.success) { w.innerHTML = `<div class="status-text err">✗ ${p121E((d && d.error) || 'Gagal memuat - deploy backend v2026.10.142 dulu')}</div>`; return; }
+  // v2026.10.148 (DN-261201-125622-955): tampil seketika dari simpanan terakhir, batas waktu 90 dtk + 1x ulang otomatis, pesan error asli ditampilkan
+  let lokal = null; try { lokal = JSON.parse(localStorage.getItem('p127_ai_peta') || 'null'); } catch (e) { }
+  if (lokal && lokal.d && lokal.d.success) p121AiRender_(w, lokal.d, lokal.t); else w.innerHTML = '<div class="p70-kecil">Memuat peta AI…</div>';
+  let d = null, err = '';
+  for (let coba = 0; coba < 2 && !(d && d.success); coba++) {
+    if (coba) await new Promise(r => setTimeout(r, 2500));
+    try { d = await postJson({ aksi: 'ai_peta', email: currentUserEmail() }, 90000, true); if (!d || !d.success) err = (d && d.error) || 'Server tidak memberi jawaban'; }
+    catch (e) { d = null; err = String((e && e.message) || e || 'Koneksi gagal'); }
+  }
+  if (!w.isConnected) return;
+  if (!d || !d.success) {
+    const pesan = `<div class="status-text err p127-ai-err">✗ Pusat AI gagal dimuat: ${p121E(err.replace(/^Error:\s*/, ''))} <button type="button" class="web-btn-secondary fin2-btn-kecil" onclick="p121AiMuat()">Coba lagi</button></div>`;
+    if (lokal && lokal.d && lokal.d.success) { const x = w.querySelector('.p127-ai-err'); if (x) x.remove(); w.insertAdjacentHTML('afterbegin', pesan); }
+    else w.innerHTML = pesan;
+    return;
+  }
+  try { localStorage.setItem('p127_ai_peta', JSON.stringify({ t: Date.now(), d })); } catch (e) { }
+  p121AiRender_(w, d, Date.now());
+}
+function p121AiRender_(w, d, t) {
   const per = {}; (d.peta || []).forEach(x => { per[x[3]] = (per[x[3]] || 0) + 1; });
   const pk = d.pakaiHariIni || {}, totPakai = Object.values(pk).reduce((s, x) => s + (x[0] || 0), 0);
   const ocr = (typeof OmniOCR !== 'undefined' && OmniOCR.statistik) ? OmniOCR.statistik() : null;
-  w.innerHTML = `<p style="font-size:13px;margin:0">Semua fitur AI aplikasi terdaftar di sini (1 modul D11). Fitur baru memanggil <code>ai_pusat {tugas, teks|gambar, konteks}</code> → <code>{hasil, model, sumber, ms}</code>, sehingga kelak bisa dipindah ke layanan/API terpisah tanpa mengubah layar.</p>
+  w.innerHTML = (typeof p127AiSehatHtml_ === 'function' ? p127AiSehatHtml_(d.diag, t) : '') + `<p style="font-size:13px;margin:0">Semua fitur AI aplikasi terdaftar di sini (1 modul D11). Fitur baru memanggil <code>ai_pusat {tugas, teks|gambar, konteks}</code> → <code>{hasil, model, sumber, ms}</code>, sehingga kelak bisa dipindah ke layanan/API terpisah tanpa mengubah layar.</p>
     <div class="p121ai-kartu"><div><small>Aksi yang memakai AI</small><b>${(d.peta || []).length}</b></div>${Object.keys(per).map(k => `<div><small>${p121E(P121_AI_JENIS[k] || k)}</small><b>${per[k]}</b></div>`).join('')}<div><small>Tugas Pusat AI · dipakai hari ini</small><b>${d.tugas.length} · ${totPakai}x</b></div>${ocr ? `<div><small>OCR di browser (sesi ini)</small><b>${p121E(ocr.dibaca || 0)}</b></div>` : ''}</div>
     <h4 style="margin:6px 0">Tugas terdaftar (pintu standar)</h4>
     <table><thead><tr><th>Tugas</th><th>Nama</th><th>Menu</th><th>Jenis</th><th>Cache</th><th>Hari ini</th></tr></thead><tbody>${d.tugas.map(t => { const x = pk[t.tugas] || [0, 0, 0]; return `<tr><td><code>${p121E(t.tugas)}</code></td><td>${p121E(t.nama)}</td><td>${p121E(t.modul)}</td><td><span class="jenis">${p121E(P121_AI_JENIS[t.jenis] || t.jenis)}</span></td><td>${t.cacheDetik ? Math.round(t.cacheDetik / 3600) + ' jam' : '-'}</td><td>${x[0]}x${x[1] ? ' · ' + x[1] + ' gagal' : ''}${x[0] ? ' · ' + Math.round(x[2] / x[0]) + ' ms' : ''}</td></tr>`; }).join('')}</tbody></table>
@@ -103540,7 +103559,7 @@ async function p122RisetUlang(b) {
 }
 if (typeof hargaGantiTab === 'function') {
   const asli = hargaGantiTab;
-  hargaGantiTab = function (t) { const r = asli.apply(this, arguments); if (t === 'param') setTimeout(() => p122TarifPanel(false), 80); return r; };
+  hargaGantiTab = function (t) { const r = asli.apply(this, arguments); return r; }; // v2026.10.148 (DN-188): panel sumber tarif otomatis dihapus dari Parameter (input manual)
 }
 
 /* ================= DN-255 / DN-578: Kelola Harga - psikologi harga, tanpa AI, Pasang terpisah ================= */
@@ -105536,6 +105555,269 @@ function p126PenyPasang_() {
 })();
 </script>
 <!-- ===== PAKET 126 SELESAI ===== -->
+<!-- ===== PAKET 127 (v2026.10.148) ===== -->
+<style>
+/* PAKET 127 (v2026.10.148) - DN-955 Pusat AI: kesehatan AI */
+#p121-pgt-ai .p127-sehat { border: 1px solid var(--web-border, #e5e7eb); border-radius: 12px; padding: 12px 14px; margin: 0 0 14px; background: var(--surface, #fff); }
+#p121-pgt-ai .p127-sehat h4 { margin: 0 0 8px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: calc(14px + var(--fs-plus, 0px)); }
+#p121-pgt-ai .p127-sehat h4 small { font-weight: 500; color: var(--web-text-dim, #6b7280); }
+#p121-pgt-ai .p127-sehat h4 .web-btn-secondary { margin-left: auto; }
+#p121-pgt-ai .p127-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; }
+#p121-pgt-ai .p127-grid > div { border: 1px solid var(--web-border, #e5e7eb); border-radius: 10px; padding: 7px 10px; font-size: calc(12.5px + var(--fs-plus, 0px)); }
+#p121-pgt-ai .p127-grid small { display: block; color: var(--web-text-dim, #6b7280); }
+#p121-pgt-ai .p127-ok { color: #15803d; font-weight: 700; }
+#p121-pgt-ai .p127-no { color: var(--web-danger, #b91c1c); font-weight: 700; }
+#p121-pgt-ai .p127-log { margin: 8px 0 0; padding: 0; list-style: none; max-height: 220px; overflow: auto; font-size: calc(12px + var(--fs-plus, 0px)); }
+#p121-pgt-ai .p127-log li { padding: 5px 0; border-bottom: 1px solid var(--web-border, #eef0f2); }
+#p121-pgt-ai .p127-log li small { color: var(--web-text-dim, #6b7280); }
+#p121-pgt-ai .p127-uji { margin-top: 8px; font-size: calc(12.5px + var(--fs-plus, 0px)); }
+#p121-pgt-ai .p127-uji div { padding: 4px 0; }
+#p121-pgt-ai .p127-saran { color: #92400e; display: block; }
+.p127-ai-err { margin: 0 0 10px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+/* DN-188: kartu yang baru diisi dari Laporan Penghasilan */
+.harga-card.p127-baru { box-shadow: 0 0 0 2px var(--brand, #0f766e) inset; transition: box-shadow .6s; }
+.p127-lap-ket { font-size: calc(12px + var(--fs-plus, 0px)); color: var(--web-text-dim, #6b7280); }
+.p127-lap-ket a { color: var(--brand, #0f766e); font-weight: 700; cursor: pointer; }
+</style>
+<script>
+/* =====================================================================================
+   PAKET 127 (v2026.10.148) - 2 Des 2026 · perubahan perilaku di tempat bertanda "v2026.10.148"; blok ini hanya fungsi baru.
+   DN-620 / DN-334 : Produk dibeli & kartu laba - produk dengan SKU sama digabung (qty dijumlah)
+   DN-188          : Upload Laporan Penghasilan Shopee / TikTok Shop -> Biaya Platform (manual, tetap bisa diedit)
+   DN-955          : Pengaturan > Pusat AI - kesehatan AI + uji koneksi
+   ===================================================================================== */
+const P127 = { lap: null };
+function p127E(v) { return escapeHtml(String(v == null ? '' : v)); }
+
+/* ---------- DN-261202-114239-620 / DN-261202-114303-334: SKU sama = satu baris ---------- */
+function p127GabungItem_(items) {
+  const peta = new Map(), urut = [];
+  (items || []).forEach(x => {
+    if (!x) return;
+    const sku = String(x.sku || '').trim().toUpperCase(), nama = String(x.nama || '').trim().toLowerCase();
+    const k = (sku ? 'S:' + sku : 'N:' + nama) + '|' + String(x.variasi || '').trim().toLowerCase();
+    if (!sku && !nama) { urut.push({ k: null, x }); return; }
+    let g = peta.get(k);
+    if (!g) { g = { x: Object.assign({}, x), q: 0, nilai: 0, qHarga: 0, coret: 0, n: 0 }; peta.set(k, g); urut.push({ k, g }); }
+    const q = Number(x.qty) || 0, h = x.hargaJual === 0 || Number(x.hargaJual) > 0 ? Number(x.hargaJual) : null;
+    g.q += q; g.n++;
+    if (h !== null) { g.nilai += h * q; g.qHarga += q; }
+    if (Number(x.hargaCoret) > g.coret) g.coret = Number(x.hargaCoret);
+    if (!(Number(g.x.hpp) > 0) && Number(x.hpp) > 0) g.x.hpp = x.hpp;
+    if (!g.x.foto && x.foto) g.x.foto = x.foto;
+  });
+  return urut.map(u => {
+    if (!u.k) return u.x;
+    const g = u.g; if (g.n === 1) return g.x;
+    const y = g.x; y.qty = g.q;
+    if (g.qHarga > 0) y.hargaJual = g.nilai / g.qHarga;
+    if (g.coret > 0) y.hargaCoret = g.coret;
+    y.digabung = g.n;
+    return y;
+  });
+}
+const p127PjxAsli_ = pjxRender;
+pjxRender = function (box, o, p) {
+  let q = p;
+  try {
+    if (p && Array.isArray(p.items) && p.items.length > 1) { const g = p127GabungItem_(p.items); if (g.length < p.items.length) q = Object.assign({}, p, { items: g }); }
+  } catch (e) { console.warn('P127 gabung SKU', e); }
+  return p127PjxAsli_.call(this, box, o, q);
+};
+// kartu "Perkiraan keuntungan bersih" (rincian HPP per produk dari server) - digabung per SKU yang sama
+const p127LabaIsiAsli_ = p120LabaIsi_;
+p120LabaIsi_ = function (o, R) {
+  try {
+    const it = R && R.laba && R.laba.items;
+    if (Array.isArray(it) && it.length > 1) { const g = p127GabungItem_(it); if (g.length < it.length) R = Object.assign({}, R, { laba: Object.assign({}, R.laba, { items: g }) }); }
+  } catch (e) { console.warn('P127 gabung SKU laba', e); }
+  return p127LabaIsiAsli_.call(this, o, R);
+};
+
+/* ---------- DN-261202-121248-188: Upload Laporan Penghasilan -> Biaya Platform (manual) ----------
+   Shopee  : Saya > Penghasilan Saya > Laporan Penghasilan (.xlsx, sheet "Penghasilan"/"Income", 1 baris per pesanan).
+   TikTok  : Keuangan > Laporan penghasilan > Ekspor (.xlsx/.csv, sheet "Detail pesanan"/"Order details", Jenis transaksi = Pesanan).
+   File dibaca di browser (tidak dikirim ke server). Nama kolom versi lama/baru/Inggris disamakan dulu (P127_ALIAS_),
+   komponen biaya yang belum dikenal parser tetap ikut sebagai baris sendiri (tidak ada potongan yang hilang). */
+const P127_ALIAS_ = {
+  // Shopee
+  'no pesanan': 'No. Pesanan', 'no. pesanan': 'No. Pesanan', 'order id': 'No. Pesanan', 'order sn': 'No. Pesanan',
+  'harga asli produk': 'Harga Produk', 'original product price': 'Harga Produk', 'product price': 'Harga Produk',
+  'total income': 'Total Penghasilan', 'total penghasilan (rp)': 'Total Penghasilan',
+  'biaya komisi ams (rp)': 'Biaya Komisi AMS', 'ams commission fee': 'Biaya Komisi AMS', 'commission fee': 'Biaya Administrasi', 'biaya admin': 'Biaya Administrasi',
+  'transaction fee': 'Biaya Transaksi', 'refund amount to buyer': 'Jumlah Pengembalian Dana ke Pembeli',
+  // TikTok Shop
+  'order/adjustment id': 'ID Pesanan/Penyesuaian', 'id pesanan / penyesuaian': 'ID Pesanan/Penyesuaian', 'id pesanan': 'ID Pesanan/Penyesuaian',
+  'type': 'Jenis transaksi', 'transaction type': 'Jenis transaksi',
+  'total settlement amount': 'Jumlah penyelesaian pembayaran', 'settlement amount': 'Jumlah penyelesaian pembayaran', 'total penyelesaian pembayaran': 'Jumlah penyelesaian pembayaran',
+  'subtotal after seller discounts': 'Subtotal setelah diskon penjual', 'subtotal before discounts': 'Subtotal sebelum diskon', 'seller discounts': 'Diskon penjual',
+  'platform commission fee': 'Biaya komisi platform', 'platform commission': 'Biaya komisi platform', 'komisi platform': 'Biaya komisi platform',
+  'dynamic commission': 'Komisi dinamis', 'affiliate commission': 'Komisi Afiliasi', 'affiliate partner commission': 'Komisi mitra afiliasi',
+  'order processing fee': 'Biaya pemrosesan pesanan', 'payment fee': 'Biaya Pembayaran', 'logistics service fee': 'Biaya layanan logistik', 'shipping cost': 'Ongkir', 'shipping fee': 'Ongkir',
+  'refund subtotal after seller discounts': 'Total pengembalian dana setelah diskon', 'order source': 'Sumber pesanan', 'gmv max ads fee': 'Biaya iklan GMV Max'
+};
+function p127NormKolom_(v) {
+  const t = String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
+  if (!t) return '';
+  const k = t.toLowerCase(), k2 = k.replace(/\s*\((rp|idr)\)\s*$/i, '').trim();
+  return P127_ALIAS_[k] || P127_ALIAS_[k2] || (k2 !== k ? t.replace(/\s*\((Rp|IDR)\)\s*$/i, '').trim() : t);
+}
+// pengganti p95Header_: header dicari sampai baris 30, nama kolom disamakan (alias), kolom kembar tidak menimpa yang pertama
+p95Header_ = function (aoa, wajib) {
+  for (let i = 0; i < Math.min(aoa.length, 30); i++) {
+    const r = (aoa[i] || []).map(p127NormKolom_);
+    if (wajib.every(w => r.includes(w))) { const idx = {}; r.forEach((n, j) => { if (n && idx[n] === undefined) idx[n] = j; }); return { baris: i, idx, nama: r }; }
+  }
+  return null;
+};
+// sheet tanpa nama yang dikenal (CSV, ekspor versi baru) -> dikenali dari isi header
+function p127JenisSheet_(ws) {
+  try {
+    const aoa = p95Aoa_(ws);
+    if (p95Header_(aoa, ['No. Pesanan', 'Harga Produk'])) return 'shopee';
+    if (p95Header_(aoa, ['ID Pesanan/Penyesuaian', 'Jenis transaksi'])) return 'tiktok';
+  } catch (e) { }
+  return '';
+}
+// kolom biaya yang sudah dibaca parser p95 (selain ini = biaya baru -> baris sendiri)
+const P127_KENAL_ = /^(Biaya Administrasi|Biaya Proses Pesanan|Biaya Gratis Ongkir XTRA|Biaya Layanan Promo XTRA|Biaya Transaksi|Biaya Kampanye|Biaya Komisi AMS|Premi|FBS Fee|PPh 22|Biaya komisi platform|Komisi dinamis|Biaya layanan Program Growth Xtra|Biaya layanan Program Bebas Ongkir|Biaya layanan Growth Xtra Program Super|Biaya layanan Khusus LIVE|Biaya layanan Mall|Biaya Pembayaran|Biaya layanan Program EAMS|Biaya layanan Brands Crazy Deal\/Flash Sale|Biaya program PayLater|Biaya layanan khusus platform|Komisi Afiliasi|Komisi mitra afiliasi|Komisi Iklan Toko afiliasi|Komisi iklan toko Mitra Afiliasi|PPh Pasal 22 dipungut|Biaya pemrosesan pesanan|Biaya layanan logistik|Biaya iklan GMV Max)/i;
+const P127_BUKAN_BIAYA_ = /ongkir|ongkos|kirim|shipping|logistik|pengembalian|refund|retur|return|voucher|cashback|diskon|discount|subsidi|kompensasi|total|subtotal|harga|jumlah|penghasilan|penyelesaian|settlement|pembeli|buyer|no\.|id |nama|tanggal|waktu|status|metode|sumber|kurir|resi|sku|variasi|qty|kuantitas/i;
+function p127BiayaBaru_(ws, h) {
+  try {
+    const aoa = p95Aoa_(ws), H = h.grup === 'shopee' ? p95Header_(aoa, ['No. Pesanan', 'Harga Produk']) : p95Header_(aoa, ['ID Pesanan/Penyesuaian', 'Jenis transaksi']);
+    if (!H) return;
+    let rows = aoa.slice(H.baris + 1).map(r => { const o = {}; Object.keys(H.idx).forEach(k => { o[k] = r[H.idx[k]]; }); return o; });
+    if (h.grup === 'shopee') { rows = rows.filter(o => o['No. Pesanan']); if (H.idx['Lihat berdasarkan'] !== undefined) rows = rows.filter(o => /order/i.test(String(o['Lihat berdasarkan'] || ''))); }
+    else rows = rows.filter(o => o['ID Pesanan/Penyesuaian'] && /^pesanan$|^order$/i.test(String(o['Jenis transaksi'] || '').trim()));
+    const dasar = h.grup === 'shopee' ? (o => p95Num(o['Harga Produk']) + Math.min(0, p95Num(o['Jumlah Pengembalian Dana ke Pembeli'])))
+      : (o => p95Num(o['Subtotal setelah diskon penjual']) + Math.min(0, p95Num(o['Total pengembalian dana setelah diskon'])));
+    const sudah = new Set(h.baris.map(b => String(b.nama).toLowerCase())), grup = {};
+    H.nama.filter(Boolean).forEach(k => {
+      if (P127_KENAL_.test(k) || !/biaya|komisi|premi|pph|ppn|pajak|fee|commission|tax/i.test(k)) return;
+      if (P127_BUKAN_BIAYA_.test(k) && !/biaya layanan|service fee|xtra/i.test(k)) return; // "Biaya Layanan Gratis Ongkir XTRA" tetap biaya platform
+      const nama = k.split(/\s+-\s+/)[0].trim().slice(0, 60); (grup[nama] = grup[nama] || []).push(k);
+    });
+    Object.keys(grup).forEach(nama => {
+      if (sudah.has(nama.toLowerCase())) return;
+      const x = p95Komponen_(rows, grup[nama], dasar, { cara: 'rata' });
+      if (x.n > 0 && x.nilai > 0.005) h.baris.push(Object.assign({ nama, catatan: 'Biaya lain di laporan (' + grup[nama].length + ' kolom) - rata-rata semua pesanan', baru: true }, x));
+    });
+  } catch (e) { console.warn('P127 biaya baru', e); }
+}
+async function p127BacaLaporan_(files) {
+  await impMuatXlsx();
+  const hasil = {}, gagal = [];
+  for (const f of files) {
+    try {
+      const buf = await f.arrayBuffer(), csv = /\.csv$/i.test(f.name);
+      const wb = csv ? XLSX.read(new TextDecoder('utf-8').decode(buf), { type: 'string', raw: false }) : XLSX.read(buf, { type: 'array' });
+      let h = null, ws = null;
+      // 1) nama sheet resmi (parser p95) - 2) sheet mana pun yang header-nya cocok (CSV / versi baru)
+      try { h = p95ParseShopee_(wb); if (h) ws = wb.Sheets[wb.SheetNames.find(n => /^penghasilan$|income/i.test(n)) || wb.SheetNames.find(n => /penghasilan/i.test(n))]; } catch (e) { h = null; }
+      if (!h) { try { h = p95ParseTiktok_(wb); if (h) ws = wb.Sheets[wb.SheetNames.find(n => /detail pesanan|order details/i.test(n))]; } catch (e) { h = null; } }
+      if (!h) {
+        for (const n of wb.SheetNames) {
+          const j = p127JenisSheet_(wb.Sheets[n]); if (!j) continue;
+          const wb2 = { SheetNames: [j === 'shopee' ? 'Penghasilan' : 'Detail pesanan'].concat(wb.SheetNames.filter(x => x !== n)), Sheets: Object.assign({}, wb.Sheets) };
+          wb2.Sheets[wb2.SheetNames[0]] = wb.Sheets[n];
+          h = j === 'shopee' ? p95ParseShopee_(wb2) : p95ParseTiktok_(wb2); ws = wb.Sheets[n];
+          if (h) break;
+        }
+      }
+      if (!h) { gagal.push(f.name + ': bukan Laporan Penghasilan Shopee / TikTok Shop (kolom No. Pesanan + Harga Produk, atau ID Pesanan/Penyesuaian + Jenis transaksi tidak ditemukan)'); continue; }
+      if (ws) p127BiayaBaru_(ws, h);
+      h.file = f.name;
+      if (hasil[h.grup]) gagal.push(f.name + ': laporan ' + h.judul + ' kedua dilewati (pakai satu file per marketplace)'); else hasil[h.grup] = h;
+    } catch (e) { gagal.push(f.name + ': ' + (e.message || e)); }
+  }
+  return { hasil, gagal };
+}
+function p127LaporanPilih() {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.multiple = true; inp.accept = '.xlsx,.xls,.csv';
+  inp.onchange = async () => {
+    const files = Array.from(inp.files || []); if (!files.length) return;
+    const btn = el('p95-btn-kal'), teks = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = 'Membaca laporan…'; }
+    try {
+      const r = await p127BacaLaporan_(files), grup = Object.keys(r.hasil);
+      if (!grup.length) throw new Error(r.gagal.join(' · ') || 'Tidak ada laporan yang bisa dibaca');
+      P95.kal = r.hasil; P127.lap = r;
+      p127LaporanTerapkan_(r.hasil);
+      const st = el('harga-param-status');
+      if (st) {
+        st.className = 'status-text p127-lap-ket';
+        st.innerHTML = '✓ Diisi dari ' + grup.map(g => p127E(r.hasil[g].judul) + (r.hasil[g].periode ? ' (' + p127E(r.hasil[g].periode) + ')' : '') + ' · ' + r.hasil[g].pesanan.toLocaleString('id-ID') + ' pesanan').join(' · ') +
+          ' - periksa / ubah angkanya lalu Simpan Parameter. <a onclick="p127LaporanRinci()">Rincian</a>' + (r.gagal.length ? '<br>' + r.gagal.map(p127E).join('<br>') : '');
+      }
+      omniToast('Biaya dari Laporan Penghasilan sudah diisi - semua baris tetap bisa diubah, tekan Simpan Parameter untuk menyimpan', 'sukses');
+    } catch (e) { omniToast('Laporan gagal dibaca: ' + (e.message || e), 'error'); }
+    finally { if (btn) { btn.disabled = false; btn.textContent = teks; } }
+  };
+  inp.click();
+}
+// isi baris Biaya Platform kartu Shopee / TikTok Shop & Tokopedia (draft - belum tersimpan sampai Simpan Parameter)
+function p127LaporanTerapkan_(h) {
+  const draft = hargaDraftParam();
+  Object.keys(h).forEach(k => {
+    if (!draft[k]) return;
+    draft[k].biaya = h[k].baris.filter(b => b.nilai > 0).slice(0, 30).map(b => b.tipe === 'Rp'
+      ? { nama: String(b.nama).slice(0, 60), tipe: 'Rp', nominal: hargaFmtAngka(Math.round(b.nilai)), maks: '' }
+      : { nama: String(b.nama).slice(0, 60), tipe: '%', nominal: hargaTeksPersen(p95BulatPct_(b.nilai)), maks: '' });
+  });
+  if (draft.tiktok && draft.tokopedia && h.tiktok) draft.tokopedia.biaya = JSON.parse(JSON.stringify(draft.tiktok.biaya));
+  hargaRenderParamCards(); hargaParamSetelahBerubah();
+  const w = el('harga-param-cards');
+  Object.keys(h).forEach(k => { const c = w && w.querySelector(`.harga-card[data-grup="${k}"]`); if (c) { c.classList.add('p127-baru'); setTimeout(() => c.classList.remove('p127-baru'), 4000); } });
+  const c0 = w && w.querySelector('.harga-card.p127-baru'); if (c0) c0.scrollIntoView({ block: 'start', behavior: 'smooth' });
+}
+function p127LaporanRinci() {
+  const r = P127.lap; if (!r) return;
+  const grup = Object.keys(r.hasil);
+  omxModal('Rincian Laporan Penghasilan', `<div class="p95-kal"><p class="p95-kal-info">Angka sudah diisi ke kartu (belum tersimpan). Tarif = yang paling sering dikenakan; biaya yang hanya kena sebagian pesanan (afiliasi, asuransi, ongkir retur, biaya baru) memakai rata-rata semua pesanan.</p>
+    <div class="p95-kal-grid">${grup.map(g => p95KartuKal_(r.hasil[g])).join('')}</div>
+    <div class="p95-kal-aksi"><button type="button" class="web-btn-secondary" onclick="omxTutupModal()">Tutup</button></div></div>`, { lebar: true });
+}
+
+/* ---------- DN-261201-125622-955: Pengaturan > Pusat AI - kesehatan AI + uji koneksi ---------- */
+function p127AiSaran_(pesan) {
+  const t = String(pesan || '');
+  if (/key belum|belum dipasang/i.test(t)) return 'Pasang API key Gemini di Pengaturan > Pengaturan API (GEMINI_FREE_API_KEY).';
+  if (/HTTP 429|quota|RESOURCE_EXHAUSTED|rate/i.test(t)) return 'Kuota / batas per menit Google habis - tunggu sebentar atau naikkan kuota / pakai key berbayar.';
+  if (/HTTP 40[13]|API key not valid|PERMISSION_DENIED|API_KEY_INVALID/i.test(t)) return 'API key ditolak Google - cek / buat ulang key di aistudio.google.com lalu pasang lagi.';
+  if (/HTTP 404|not found/i.test(t)) return 'Nama model tidak ada - sistem mencari pengganti otomatis; bila tetap gagal isi OCR_MODEL_GRATIS dengan model yang ada (mis. gemini-2.5-flash).';
+  if (/HTTP 5\d\d|UNAVAILABLE|overloaded/i.test(t)) return 'Server Google sedang sibuk - biasanya pulih sendiri dalam beberapa menit.';
+  if (/timeout|waktu habis|abort/i.test(t)) return 'Jawaban AI terlalu lama - coba lagi.';
+  return '';
+}
+function p127AiSehatHtml_(g, t) {
+  if (!g) return '';
+  if (g.error) return `<div class="p127-sehat"><h4>Kesehatan AI</h4><div class="p127-no">${p127E(g.error)}</div></div>`;
+  const jam = x => { try { return new Date(x).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
+  const ya = b => b ? '<span class="p127-ok">✓ terpasang</span>' : '<span class="p127-no">✗ belum</span>';
+  const ganti = Object.keys(g.gantiModel || {}).filter(k => k.charAt(0) !== '_').map(k => p127E(k) + ' → ' + p127E((g.gantiModel[k] || {}).ke || g.gantiModel[k])).join(', ');
+  return `<div class="p127-sehat"><h4>Kesehatan AI <small>${t ? 'dibaca ' + p127E(jam(t)) : ''}</small><button type="button" class="web-btn-secondary fin2-btn-kecil" id="p127-btn-uji" onclick="p127AiUji(this)" title="Kirim pesan sangat pendek (±10 token) ke model gratis & berbayar untuk memastikan AI tersambung">Uji koneksi AI</button></h4>
+    <div class="p127-grid">
+      <div><small>Model gratis</small><b>${p127E(g.modelGratis || '-')}</b> · key ${ya(g.keyGratis || g.rehan)}</div>
+      <div><small>Model berbayar (cadangan)</small><b>${p127E(g.modelBayar || '-')}</b> · key ${ya(g.keyBayar)}<br><small>dipakai hari ini ${p127E(g.bayarHariIni || 0)} / ${p127E(g.maksBayar || 0)}x</small></div>
+      <div><small>Panggilan AI 24 jam terakhir</small><span class="p127-ok">${p127E(g.ok24 || 0)} berhasil</span> · <span class="${g.gagal24 ? 'p127-no' : ''}">${p127E(g.gagal24 || 0)} gagal</span></div>
+      ${ganti ? `<div><small>Model diganti otomatis (nama lama tidak ada)</small>${ganti}</div>` : ''}
+    </div>
+    <div class="p127-uji" id="p127-uji-hasil"></div>
+    ${(g.log || []).length ? `<details${g.gagal24 ? ' open' : ''}><summary style="cursor:pointer;margin-top:8px">Kegagalan AI terakhir (${g.log.length})</summary><ul class="p127-log">${g.log.map(x => { const s = p127AiSaran_(x.catatan); return `<li><b>${p127E(x.jenis)}</b> <small>${p127E(jam(x.t))} · ${p127E(x.tahap)} · ${p127E(x.model)}</small><br>${p127E(x.catatan)}${s ? `<span class="p127-saran">→ ${p127E(s)}</span>` : ''}</li>`; }).join('')}</ul></details>` : '<div class="p127-uji"><small>Tidak ada kegagalan AI tercatat.</small></div>'}
+  </div>`;
+}
+async function p127AiUji(b) {
+  const out = el('p127-uji-hasil'); if (!b || !out) return;
+  b.disabled = true; b.textContent = 'Menguji…'; out.innerHTML = '<i class="dok-spin"></i> Menghubungi model AI…';
+  try {
+    const r = await postJson({ aksi: 'p127_ai_uji', email: currentUserEmail() }, 120000, true);
+    if (!r || !r.success) throw new Error((r && r.error) || 'Server tidak memberi jawaban');
+    out.innerHTML = (r.hasil || []).map(x => { const s = x.ok ? '' : p127AiSaran_(x.pesan); return `<div>${x.ok ? '<span class="p127-ok">✓</span>' : '<span class="p127-no">✗</span>'} <b>${p127E(x.tahap === 'gratis' ? 'Model gratis' : 'Model berbayar')}</b> (${p127E(x.model)}) · ${p127E(x.pesan)}${x.ms ? ' · ' + p127E((x.ms / 1000).toFixed(1).replace('.', ',')) + ' dtk' : ''}${s ? `<span class="p127-saran">→ ${p127E(s)}</span>` : ''}</div>`; }).join('') || 'Tidak ada model yang bisa diuji.';
+  } catch (e) { out.innerHTML = `<div class="p127-no">✗ ${p127E(String(e.message || e).replace(/^Error:\s*/, ''))}</div>`; }
+  finally { b.disabled = false; b.textContent = 'Uji koneksi AI'; }
+}
+</script>
+<!-- ===== PAKET 127 SELESAI ===== -->
 
 
 </body>
