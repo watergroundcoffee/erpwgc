@@ -1,12 +1,13 @@
-/* OmniAI - service worker v2026.10.148 (Paket 127; dibuat Paket 121, DN-294): buka cepat & tetap bisa dipakai tanpa internet.
+/* OmniAI - service worker v2026.10.149 (Paket 128: + aplikasi HP goodang Owner & goodang Gudang; dibuat Paket 121, DN-294): buka cepat & tetap bisa dipakai tanpa internet.
    - Halaman (index.html dsb.): JARINGAN DULU maks 3,5 detik -> versi baru langsung terpakai; bila lambat / offline
      dipakai salinan terakhir di perangkat (lalu diperbarui diam-diam saat jaringan kembali).
    - Ikon, manifest, font & pustaka CDN: simpanan dulu, diperbarui di latar (stale-while-revalidate).
    - TIDAK PERNAH menyimpan panggilan API / data (POST, Supabase Functions & Storage) - data offline diurus aplikasi
      (simpanan lokal per layar + antrean kirim). */
-var VERSI_SW = 'omniai-v2026.10.148';
+var VERSI_SW = 'omniai-v2026.10.149';
 var HALAMAN = VERSI_SW + '-halaman', ASET = VERSI_SW + '-aset';
-var PRA = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+var PRA = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png',
+  './owner.html', './warehouse.html', './manifest-owner.json', './manifest-warehouse.json']; // v2026.10.149 (DN-743): 2 aplikasi HP ikut tersimpan
 self.addEventListener('install', function (e) {
   self.skipWaiting();
   e.waitUntil(caches.open(HALAMAN).then(function (c) { return Promise.all(PRA.map(function (u) { return c.add(new Request(u, { cache: 'reload' })).catch(function () { }); })); }));
@@ -15,7 +16,7 @@ self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (k) { return Promise.all(k.filter(function (n) { return n.indexOf(VERSI_SW) !== 0; }).map(function (n) { return caches.delete(n); })); }).then(function () { return self.clients.claim(); }));
 });
 function bolehAset(url) {
-  if (url.origin === self.location.origin) return /\.(png|jpe?g|webp|svg|ico|webmanifest|woff2?|ttf|css)$/i.test(url.pathname);
+  if (url.origin === self.location.origin) return /\.(png|jpe?g|webp|svg|ico|webmanifest|json|woff2?|ttf|css)$/i.test(url.pathname);
   return /(fonts\.googleapis\.com|fonts\.gstatic\.com|cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com|unpkg\.com)$/i.test(url.hostname);
 }
 function denganBatas(p, ms) { return new Promise(function (ok, no) { var t = setTimeout(function () { no(new Error('lambat')); }, ms); p.then(function (r) { clearTimeout(t); ok(r); }, function (e) { clearTimeout(t); no(e); }); }); }
