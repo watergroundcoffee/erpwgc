@@ -95,7 +95,7 @@
 (function () {
   'use strict';
   if (window.omxAnalitik) return;
-  var VERSI = 'v2026.10.151';
+  var VERSI = 'v2026.10.152';
   var URL_CADANGAN = 'https://cjqkllvcagrokswcesyp.supabase.co/functions/v1/goodang';
   // v2026.10.110 (Paket 90): dikirim tiap 20 menit / 200 catatan (dulu 5 menit / 50) - catatan tetap aman di IndexedDB, hemat panggilan server
   var KIRIM_TIAP_MS = 20 * 60000, KIRIM_TIAP_JUMLAH = 200, MAKS_ANTRE = 20000, SESI_DIAM_MS = 30 * 60000;
@@ -57659,11 +57659,11 @@ function loginTogglePw(id, btn) {
 async function loginEmailKirim(e) {
   if (e) e.preventDefault();
   const daftar = loginEmailMode === 'daftar';
-  const email = el('lgx-email').value.trim().toLowerCase();
+  const email = p131EmailLayar_(el('lgx-email').value); // v2026.10.152 (KEAMANAN #20): NFKC + huruf kecil, sama dengan server
   const pw = el('lgx-password').value;
   const nama = daftar ? el('lgx-nama').value.trim() : '';
   if (daftar && nama.length < 2) { loginTampilPesan_('Nama lengkap wajib diisi.', true); el('lgx-nama').focus(); return false; }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { loginTampilPesan_('Format email belum benar.', true); el('lgx-email').focus(); return false; }
+  if (email.length > 254 || !/^[a-z0-9._%+-]{1,64}@[a-z0-9-]{1,63}(\.[a-z0-9-]{1,63})*\.[a-z]{2,24}$/.test(email)) { loginTampilPesan_('Format email belum benar (huruf latin biasa).', true); el('lgx-email').focus(); return false; } // v2026.10.152: regex tanpa backtracking (anti ReDoS)
   if (pw.length < 8) { loginTampilPesan_('Password minimal 8 karakter.', true); el('lgx-password').focus(); return false; }
   if (daftar && (!/[A-Za-z]/.test(pw) || !/\d/.test(pw))) { loginTampilPesan_('Password harus kombinasi huruf dan angka.', true); el('lgx-password').focus(); return false; }
   const btn = el('lgx-submit');
@@ -106665,6 +106665,13 @@ function p130SrRender_() {
 }
 </script>
 <!-- ===== PAKET 130 SELESAI ===== -->
+<!-- ===== PAKET 131 (v2026.10.152) KEAMANAN ===== -->
+<script>
+/* PAKET 131 (v2026.10.152) - KEAMANAN SaaS (lihat KAJIAN-KEAMANAN-20.md). Hanya fungsi baru. */
+// #20 Unicode: email di layar dinormalkan dengan cara yang SAMA dengan server (NFKC + trim + huruf kecil)
+function p131EmailLayar_(v) { let s = String(v || ''); try { s = s.normalize('NFKC'); } catch (e) { } return s.trim().toLowerCase().slice(0, 300); }
+</script>
+<!-- ===== PAKET 131 SELESAI ===== -->
 
 
 </body>
