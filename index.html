@@ -95,7 +95,7 @@
 (function () {
   'use strict';
   if (window.omxAnalitik) return;
-  var VERSI = 'v2026.10.150';
+  var VERSI = 'v2026.10.151';
   var URL_CADANGAN = 'https://cjqkllvcagrokswcesyp.supabase.co/functions/v1/goodang';
   // v2026.10.110 (Paket 90): dikirim tiap 20 menit / 200 catatan (dulu 5 menit / 50) - catatan tetap aman di IndexedDB, hemat panggilan server
   var KIRIM_TIAP_MS = 20 * 60000, KIRIM_TIAP_JUMLAH = 200, MAKS_ANTRE = 20000, SESI_DIAM_MS = 30 * 60000;
@@ -11087,6 +11087,7 @@ body > .log-tindakan { bottom: calc(14px + env(safe-area-inset-bottom, 0px)); ri
           <div class="cc-kpi" id="cc-kpi" aria-live="polite"></div>
           <div class="cc-kurir" id="cc-kurir" role="tablist" aria-label="Filter kurir"></div>
           <div class="cc-alat">
+            <button type="button" class="web-btn-primary p130-sr-btn" onclick="p130SrBuka()" title="Scan resi keluar / masuk pakai barcode scanner (v2026.10.151 · DN-261203-235635-643)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2 M17 3h2a2 2 0 0 1 2 2v2 M21 17v2a2 2 0 0 1-2 2h-2 M7 21H5a2 2 0 0 1-2-2v-2 M7 8v8 M10 8v8 M13 8v8 M16 8v8"/></svg> Scan</button>
             <div class="pgr-search-wrap cc-cari-wrap">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
               <input type="search" id="cc-cari" class="pgr-search-input" placeholder="Cari No Resi / No Invoice / pembeli…" autocomplete="off" oninput="ccSaatCari()" />
@@ -45971,7 +45972,8 @@ function tone(ctx, freq, start, duration, type) {
 // Pakai Web Audio API (oscillator) - tanpa file suara eksternal, jadi nggak mungkin gagal muat.
 function modeTampilanMobile() {
   const web = el('app-web');
-  return !web || web.style.display === 'none';
+  // v2026.10.151 (DN-261203-235444-163): jendela scan di web (Memo Gudang · Scan Resi) ikut berbunyi beep / toot seperti HP
+  return !web || web.style.display === 'none' || !!document.querySelector('#p129-mm, .p130-sr.buka');
 }
 function playBeep() {
   if (!modeTampilanMobile()) return;
@@ -67635,7 +67637,7 @@ function p36PasangTombol() {
   const hk = document.querySelector('#katalog-view-dashboard .klap-head-aksi');
   if (hk) pasang(hk, 'p36-btn-ceo', `<button type="button" class="web-btn-secondary p36-btn-agen" onclick="p36Buka('ceo')">🤖 AI Agent CEO</button>`, hk.firstChild);
   const bd = el('katalog-view-bundling');
-  if (bd && bd.style.display !== 'none' && boleh && !el('p36-bar-bdl')) {
+  if (false && bd && bd.style.display !== 'none' && boleh && !el('p36-bar-bdl')) {
     const t = document.createElement('div'); t.id = 'p36-bar-bdl'; t.className = 'p36-bar';
     t.innerHTML = '<b>🎁 Product Manager Bundling</b><span>AI mengusulkan kombinasi bundling yang pas untuk toko kopi - Anda cukup klik OK.</span><button type="button" class="web-btn-secondary p36-btn-agen" style="margin:0 0 0 auto; font-size:calc(12px + var(--fs-plus, 0px));" onclick="p36Buka(\'pm_bundling\')">Lihat usulan bundling</button>';
     bd.insertBefore(t, bd.firstChild);
@@ -106013,16 +106015,15 @@ function p128KartuBiaya_(teks, h, sumber, pl) {
   const LB = { pola: 'Pola tersimpan · 0 token', ocr: 'OCR · 0 token', ai: 'AI' }, meta = [['Tanggal', 'fin2-b-tanggal', v('fin2-b-tanggal')], ['No. Nota / Ref', 'fin2-b-nota', v('fin2-b-nota')], ['Merchant', 'fin2-b-merchant', v('fin2-b-merchant')], ['Metode bayar', 'p66-metode', v('p66-metode')], ['Total', 'fin2-b-jumlah', jumlah ? p128Rp(jumlah) : '']];
   w.innerHTML = `<div class="p128-hb-kepala"><b>Hasil baca</b><span class="p128-lencana ${sumber}">${p128E(LB[sumber] || sumber)}</span>${pl && pl.pola && pl.pola.merchant ? `<small>format "${p128E(pl.pola.merchant)}"</small>` : ''}
       <label title="Bila aktif: dokumen dengan format baru langsung dibaca AI (memakai token). Bila mati: diisi dari OCR, Anda lengkapi manual, polanya dipelajari saat Simpan."><input type="checkbox" id="p128-ai-oto" ${p128AiOtomatis_() ? 'checked' : ''}> AI otomatis untuk format baru</label></div>
-    <div class="p129-hb-tab" role="tablist" title="v2026.10.150 (DN-613)">${[['hasil', 'Hasil baca'], ['teks', 'Teks OCR'], ['posisi', 'Posisi di dokumen']].map(([k, l]) => `<button type="button" role="tab" data-p129-tab="${k}" class="${p129HbTab_() === k ? 'aktif' : ''}">${l}</button>`).join('')}</div>
-    <div class="p129-hb-panel" data-p129-panel="hasil"${p129HbTab_() === 'hasil' ? '' : ' hidden'}>
+    <div class="p130-view" data-p130-mode="${p130HbTab_()}"><div class="p130-tab" role="tablist" title="v2026.10.151 (DN-261203-212106-671)">${[['dok', 'Dokumen', 'M4 5h16v14H4z M4 15l4-4 4 4 3-3 5 5'], ['teks', 'Teks OCR', 'M5 6h14 M5 10h14 M5 14h10 M5 18h7'], ['posisi', 'Posisi teks', 'M4 4h6v6H4z M14 14h6v6h-6z M10 7h7v7']].map(([k, l, d]) => `<button type="button" role="tab" data-p130-tab="${k}" aria-selected="${p130HbTab_() === k}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>${l}</button>`).join('')}</div>
+      <div class="p130-stage"><div class="p130-kanvas"><img alt="Dokumen yang dibaca" hidden><div class="p130-lapis"></div></div>
+        <div class="p130-jendela" role="dialog" aria-label="Teks OCR lokal"><div class="p130-jendela-kepala"><b>OCR lokal</b><small>${String(teks || '').length} huruf · di browser · 0 token</small><button type="button" data-p130-salin title="Salin teks"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button></div><pre>${teks ? p128E(String(teks).slice(0, 8000)) : 'Teks OCR belum ada.'}</pre></div>
+        <div class="p130-kosong" hidden>Pratinjau tidak tersedia (PDF digital dibaca langsung dari teksnya).</div></div></div>
     <div class="p128-hb-meta">${meta.map(([l, id, x]) => `<div data-p128-ke="${id}" title="Klik untuk mengubah"><small>${l}</small><b class="${x ? '' : 'kosong'}">${p128E(x || 'belum terbaca')}</b></div>`).join('')}</div>
     ${rinci.length ? `<table><tbody>${rinci.map(x => `<tr><td>${p128E(x.nama)}</td><td class="n">${p128Rp(x.nilai)}</td></tr>`).join('')}${selisih ? `<tr><td class="selisih">Selisih dengan total</td><td class="n selisih">${p128Rp(selisih)}</td></tr>` : ''}</tbody></table>` : ''}
-    <div class="p128-hb-aksi"><button type="button" data-p128-ke="fin2-b-jumlah">✎ Ubah rincian</button><button type="button" onclick="p66PakaiAi()">✨ Baca ulang dengan AI</button></div>
-    </div>
-    <div class="p129-hb-panel" data-p129-panel="teks"${p129HbTab_() === 'teks' ? '' : ' hidden'}>${teks ? `<div class="p129-hb-info">${String(teks).length} huruf · dibaca OCR lokal di browser (0 token)</div><pre>${p128E(String(teks).slice(0, 8000))}</pre>` : '<div class="p129-hb-info">Teks OCR belum ada.</div>'}</div>
-    <div class="p129-hb-panel" data-p129-panel="posisi"${p129HbTab_() === 'posisi' ? '' : ' hidden'}></div>`;
+    <div class="p128-hb-aksi"><button type="button" data-p128-ke="fin2-b-jumlah"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg> Ubah rincian</button><button type="button" onclick="p66PakaiAi()"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z M19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg> Baca ulang dengan AI</button></div>`;
   w._p129 = { teks: String(teks || ''), nilai: [v('fin2-b-nota'), v('fin2-b-tanggal'), jumlah ? String(Math.round(jumlah)) : ''] }; // v2026.10.150 (DN-613)
-  if (p129HbTab_() === 'posisi') p129HbPosisi_(w);
+  p130HbIsi_(w); // v2026.10.151 (DN-671): foto + 3 tab (Dokumen · Teks OCR · Posisi teks) dalam satu tampilan
   p128TandaiIsian_(sumber);
 }
 document.addEventListener('click', e => {
@@ -106115,8 +106116,8 @@ function p128PembelianBelajar_() {
 /* ---------- DN-743: Install Aplikasi (goodang Owner & goodang Gudang) ---------- */
 function p128PasangBuka() {
   omxModal('Install Aplikasi', `<div class="p128-pasang">
-    <a href="./owner.html?install=1" target="_blank" rel="noopener"><i style="background:#1e293b">O</i><span><b>goodang Owner</b><small>Ringkasan bisnis, penjualan, keuangan & goodang AI - ringan di HP</small></span></a>
-    <a href="./warehouse.html?install=1" target="_blank" rel="noopener"><i style="background:#0f766e">G</i><span><b>goodang Gudang</b><small>Scan resi keluar / masuk, memo gudang, cek stok - tombol besar, cepat</small></span></a>
+    <a href="./owner.html?install=1" target="_blank" rel="noopener"><i style="background:#0b5560"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10 M10 20V4 M16 20v-7 M22 20H2"/></svg></i><span><b>goodang Owner</b><small>Ringkasan bisnis, penjualan, keuangan & goodang AI - ringan di HP</small></span></a>
+    <a href="./warehouse.html?install=1" target="_blank" rel="noopener"><i style="background:#0b5560"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2 M17 3h2a2 2 0 0 1 2 2v2 M21 17v2a2 2 0 0 1-2 2h-2 M7 21H5a2 2 0 0 1-2-2v-2 M7 8v8 M10 8v8 M13 8v8 M16 8v8"/></svg></i><span><b>goodang Gudang</b><small>Scan resi keluar / masuk, memo gudang, cek stok - tombol besar, cepat</small></span></a>
     <small>Buka tautan di HP (Chrome / Safari) lalu ikuti petunjuk "Pasang" / "Tambahkan ke Layar Utama". Login memakai akun goodang yang sama.</small></div>`);
 }
 // Kembali ke aplikasi HP setelah login (owner.html / warehouse.html membuka index.html?kembali=...)
@@ -106508,6 +106509,162 @@ document.addEventListener('change', e => {
 });
 </script>
 <!-- ===== PAKET 129 SELESAI ===== -->
+<!-- ===== PAKET 130 (v2026.10.151) ===== -->
+<style id="p130-css">
+/* PAKET 130 (v2026.10.151) */
+/* DN-671: Hasil baca = foto + 3 tab dalam satu tampilan */
+.p130-view { margin: 8px 0 10px; border: 1px solid var(--web-border, #e2e8f0); border-radius: 12px; overflow: hidden; background: var(--web-surface, #fff); }
+.p130-tab { display: flex; gap: 2px; padding: 4px; background: var(--web-bg, #f1f5f9); border-bottom: 1px solid var(--web-border, #e2e8f0); }
+.p130-tab button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 0; background: transparent; border-radius: 8px; padding: 7px 8px; font: 600 12.5px/1 inherit; color: var(--web-text-dim, #64748b); cursor: pointer; }
+.p130-tab button[aria-selected="true"] { background: var(--web-surface, #fff); color: var(--web-primary, #0b5560); box-shadow: 0 1px 2px rgba(15,23,42,.12); }
+.p130-tab button:disabled { opacity: .45; cursor: not-allowed; }
+.p130-stage { position: relative; max-height: 62vh; min-height: 120px; overflow: auto; background: #f8fafc; }
+.p130-kanvas { position: relative; }
+.p130-kanvas img { display: block; width: 100%; height: auto; }
+.p130-lapis { position: absolute; inset: 0; }
+.p130-lapis span { position: absolute; display: flex; align-items: center; overflow: hidden; white-space: nowrap; line-height: 1; padding: 0 2px; color: #0f172a; background: rgba(255,255,255,.86); border: 1px solid rgba(100,116,139,.35); border-radius: 2px; font-family: ui-monospace, 'JetBrains Mono', monospace; }
+.p130-lapis span.pakai { background: rgba(220,252,231,.94); border-color: #16a34a; color: #14532d; font-weight: 700; }
+.p130-jendela { display: none; position: absolute; top: 10px; right: 10px; bottom: 10px; width: min(360px, 82%); flex-direction: column; background: var(--web-surface, #fff); border: 1px solid var(--web-border, #e2e8f0); border-radius: 10px; box-shadow: 0 12px 30px rgba(15,23,42,.18); }
+.p130-view[data-p130-mode="teks"] .p130-jendela { display: flex; }
+.p130-view[data-p130-mode="teks"] .p130-kanvas img { filter: brightness(.82); }
+.p130-jendela-kepala { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--web-border, #e2e8f0); }
+.p130-jendela-kepala small { flex: 1; color: var(--web-text-dim, #64748b); font-size: 11px; }
+.p130-jendela-kepala button { border: 0; background: transparent; width: 28px; height: 28px; border-radius: 6px; color: var(--web-text-dim, #64748b); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.p130-jendela-kepala button:hover, .p130-jendela-kepala button.ok { background: #dcfce7; color: #15803d; }
+.p130-jendela pre { flex: 1; margin: 0; padding: 10px; overflow: auto; white-space: pre-wrap; font-size: 11.5px; line-height: 1.45; }
+.p130-kosong { padding: 26px 12px; text-align: center; color: var(--web-text-dim, #64748b); font-size: 12px; }
+.p128-hb .p128-hb-aksi button svg { vertical-align: -2px; }
+#p58-bukti:has(.p128-hb.p130-ada-foto) #fin2-dok-zona .dok-item img { display: none !important; }
+/* DN-643: panel kanan Scan Resi */
+.p130-sr-btn { display: inline-flex; align-items: center; gap: 6px; margin: 0 4px 0 0; }
+.p130-sr-latar { position: fixed; inset: 0; background: rgba(15,23,42,.28); opacity: 0; pointer-events: none; transition: opacity .18s; z-index: 1190; }
+.p130-sr-latar.buka { opacity: 1; pointer-events: auto; }
+.p130-sr { position: fixed; top: 0; right: 0; bottom: 0; width: min(440px, 100vw); background: var(--web-surface, #fff); box-shadow: -12px 0 32px rgba(15,23,42,.18); transform: translateX(105%); transition: transform .2s ease; z-index: 1200; display: flex; flex-direction: column; gap: 10px; padding: 14px; }
+.p130-sr.buka { transform: none; }
+.p130-sr-kepala { display: flex; align-items: center; gap: 10px; color: var(--web-primary, #0b5560); }
+.p130-sr-kepala div { flex: 1; display: grid; } .p130-sr-kepala b { color: var(--web-text, #0f172a); font-size: 15px; } .p130-sr-kepala small { color: var(--web-text-dim, #64748b); font-size: 11.5px; }
+.p130-sr-seg { display: flex; gap: 2px; background: var(--web-bg, #f1f5f9); border: 1px solid var(--web-border, #e2e8f0); border-radius: 10px; padding: 3px; }
+.p130-sr-seg button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 0; background: transparent; border-radius: 8px; padding: 9px; font-weight: 700; font-size: 13px; color: var(--web-text-dim, #64748b); cursor: pointer; }
+.p130-sr-seg button[aria-selected="true"] { background: var(--web-surface, #fff); color: #15803d; box-shadow: 0 1px 2px rgba(15,23,42,.12); }
+.p130-sr[data-mode="retur"] .p130-sr-seg button[aria-selected="true"] { color: #c2410c; }
+.p130-sr-input { display: flex; align-items: center; gap: 8px; border: 2px solid #15803d; border-radius: 12px; padding: 6px 12px; color: #15803d; }
+.p130-sr[data-mode="retur"] .p130-sr-input { border-color: #c2410c; color: #c2410c; }
+.p130-sr-input input { flex: 1; border: 0; outline: 0; font-size: 17px; padding: 8px 0; background: transparent; color: var(--web-text, #0f172a); font-family: ui-monospace, 'JetBrains Mono', monospace; }
+.p130-sr-kartu { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; background: var(--web-bg, #f8fafc); color: var(--web-text-dim, #64748b); font-size: 13px; font-weight: 600; }
+.p130-sr-kartu.ok { background: #dcfce7; color: #166534; } .p130-sr-kartu.dup { background: #fef3c7; color: #92400e; } .p130-sr-kartu.err { background: #fee2e2; color: #991b1b; }
+.p130-sr-hitung { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--web-text-dim, #64748b); }
+.p130-sr-hitung span { border: 1px solid var(--web-border, #e2e8f0); border-radius: 999px; padding: 3px 10px; }
+.p130-sr-hitung .ok b { color: #15803d; } .p130-sr-hitung .err b { color: #b91c1c; } .p130-sr-hitung .antre b { color: #b45309; }
+.p130-sr-hitung button { margin-left: auto; border: 1px solid #fecaca; background: #fef2f2; color: #b91c1c; border-radius: 8px; padding: 4px 10px; font-weight: 700; cursor: pointer; }
+.p130-sr-daftar { flex: 1; overflow: auto; display: grid; align-content: start; gap: 4px; }
+.p130-sr-baris { display: grid; grid-template-columns: 10px 1fr; column-gap: 8px; align-items: center; padding: 7px 10px; border: 1px solid var(--web-border, #e2e8f0); border-radius: 8px; }
+.p130-sr-baris i { width: 8px; height: 8px; border-radius: 50%; background: #f59e0b; grid-row: span 2; }
+.p130-sr-baris.ok i { background: #16a34a; } .p130-sr-baris.err i { background: #dc2626; }
+.p130-sr-baris b { font-family: ui-monospace, 'JetBrains Mono', monospace; font-size: 13px; } .p130-sr-baris small { color: var(--web-text-dim, #64748b); font-size: 11px; }
+.p130-sr-baris.err small { color: #b91c1c; }
+.p130-sr-kosong { text-align: center; padding: 24px; color: var(--web-text-dim, #64748b); font-size: 12.5px; }
+</style>
+<script>
+/* ####################################################################################
+   PAKET 130 (v2026.10.151) - 4 Des 2026 · perubahan perilaku di tempat bertanda "v2026.10.151"; blok ini hanya fungsi baru (tanpa pembungkus).
+   #################################################################################### */
+const P130 = { sr: { mode: 'keluar', log: [] } };
+const P130_IK = {
+  scan: 'M3 7V5a2 2 0 0 1 2-2h2 M17 3h2a2 2 0 0 1 2 2v2 M21 17v2a2 2 0 0 1-2 2h-2 M7 21H5a2 2 0 0 1-2-2v-2 M7 8v8 M10 8v8 M13 8v8 M16 8v8',
+  keluar: 'M12 19V5 M5 12l7-7 7 7', masuk: 'M12 5v14 M19 12l-7 7-7-7', x: 'M6 6l12 12 M18 6L6 18',
+  ok: 'M5 12l5 5L20 7', dup: 'M12 8v5 M12 16.5v.5 M10.3 3.9L2.5 18a2 2 0 0 0 1.7 3h15.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z', err: 'M12 8v5 M12 16.5v.5 M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z'
+};
+function p130Ik(n, u) { return `<svg viewBox="0 0 24 24" width="${u || 16}" height="${u || 16}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P130_IK[n] || ''}"/></svg>`; }
+function p130E(s) { return String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); }
+
+/* ---------- DN-671: Finance > Input Biaya - SATU tampilan: foto dokumen + 3 tab (Dokumen · Teks OCR · Posisi teks) ---------- */
+function p130HbTab_() { try { const t = localStorage.getItem('p130_hb_tab'); return ['dok', 'teks', 'posisi'].includes(t) ? t : 'dok'; } catch (e) { return 'dok'; } }
+function p130HbIsi_(w) {
+  const v = w && w.querySelector('.p130-view'); if (!v) return;
+  const D = w._p129 || {}, P = typeof OmniOCR === 'object' && OmniOCR.posisi ? OmniOCR.posisi() : null;
+  const cocok = !!(P && P.src && P.baris && P.baris.length && D.teks && D.teks.includes(P.baris[0].t.slice(0, 12)));
+  const thumb = document.querySelector('#fin2-dok-zona .dok-item img');
+  const src = cocok ? P.src : (thumb && thumb.src) || '';
+  const img = v.querySelector('.p130-kanvas img'), kosong = v.querySelector('.p130-kosong');
+  if (src) { if (img.getAttribute('src') !== src) img.src = src; img.hidden = false; kosong.hidden = true; } else { img.hidden = true; kosong.hidden = false; }
+  w._p130 = { baris: cocok ? P.baris : [], kunci: (D.nilai || []).map(x => String(x || '').replace(/[^0-9a-z]/gi, '').toLowerCase()).filter(x => x.length >= 3) };
+  w.classList.toggle('p130-ada-foto', !!src);
+  v.querySelector('[data-p130-tab="posisi"]').disabled = !w._p130.baris.length;
+  v.querySelector('[data-p130-tab="posisi"]').title = w._p130.baris.length ? 'Teks hasil OCR diletakkan di posisinya pada foto' : 'Posisi hanya untuk foto / PDF hasil scan yang dibaca OCR di browser';
+  p130HbMode_(w, v.dataset.p130Mode === 'posisi' && !w._p130.baris.length ? 'dok' : v.dataset.p130Mode);
+}
+function p130HbMode_(w, mode) {
+  const v = w.querySelector('.p130-view'); v.dataset.p130Mode = mode;
+  v.querySelectorAll('[data-p130-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.p130Tab === mode)));
+  const img = v.querySelector('.p130-kanvas img'), lapis = v.querySelector('.p130-lapis');
+  if (mode !== 'posisi') { lapis.innerHTML = ''; return; }
+  const gambar = () => {
+    const W = img.naturalWidth || 1, H = img.naturalHeight || 1, skala = (img.clientWidth || W) / W, X = w._p130 || { baris: [], kunci: [] };
+    lapis.innerHTML = X.baris.map(l => {
+      const k = l.t.replace(/[^0-9a-z]/gi, '').toLowerCase(), pakai = X.kunci.some(x => k.includes(x)), tinggi = (l.b[3] - l.b[1]) * skala;
+      return `<span class="${pakai ? 'pakai' : ''}" title="${p130E(l.t)}" style="left:${(l.b[0] / W * 100).toFixed(2)}%;top:${(l.b[1] / H * 100).toFixed(2)}%;width:${((l.b[2] - l.b[0]) / W * 100).toFixed(2)}%;height:${((l.b[3] - l.b[1]) / H * 100).toFixed(2)}%;font-size:${Math.max(7, Math.min(22, tinggi * 0.78)).toFixed(1)}px">${p130E(l.t)}</span>`;
+    }).join('');
+  };
+  if (img.complete && img.naturalWidth) gambar(); else img.addEventListener('load', gambar, { once: true });
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-p130-tab]');
+  if (b) { const w = b.closest('.p128-hb'); if (!w || b.disabled) return; try { localStorage.setItem('p130_hb_tab', b.dataset.p130Tab); } catch (er) { } p130HbMode_(w, b.dataset.p130Tab); return; }
+  const c = e.target.closest && e.target.closest('[data-p130-salin]');
+  if (c) { const t = (c.closest('.p130-jendela').querySelector('pre') || {}).textContent || ''; try { navigator.clipboard.writeText(t); c.classList.add('ok'); setTimeout(() => c.classList.remove('ok'), 1200); } catch (er) { } }
+});
+window.addEventListener('resize', () => { const w = el('p128-hb'); if (w && w.querySelector('.p130-view[data-p130-mode="posisi"]')) p130HbMode_(w, 'posisi'); });
+
+/* ---------- DN-643: Pengiriman > Control Center Resi - tombol Scan -> panel kanan Scan Resi Keluar / Masuk (retur) ----------
+   Memakai alur HP yang SAMA (tanpa logika baru): currentMode + scanMasukAntrean() -> antrean batch (scan_batch), cek dobel sesi,
+   bunyi beep / toot, daftar Antre / Gagal / Berhasil dari scanAntrean · scanGagal · scanBerhasil. Barcode scanner = ketik + Enter. */
+const P130_SR_MODE = { keluar: ['Resi keluar', 'keluar'], retur: ['Resi masuk (retur)', 'masuk'] };
+function p130SrBuka() {
+  let a = el('p130-sr');
+  if (!a) {
+    document.body.insertAdjacentHTML('beforeend', `<div class="p130-sr-latar" id="p130-sr-latar" onclick="p130SrTutup()"></div><aside class="p130-sr" id="p130-sr" role="dialog" aria-label="Scan resi">
+      <div class="p130-sr-kepala">${p130Ik('scan', 20)}<div><b>Scan Resi</b><small>Barcode scanner langsung mengetik + Enter · alur sama dengan HP</small></div><button type="button" class="omx-x" onclick="p130SrTutup()" aria-label="Tutup">${p130Ik('x', 18)}</button></div>
+      <div class="p130-sr-seg" role="tablist">${Object.keys(P130_SR_MODE).map(k => `<button type="button" role="tab" data-p130-sr="${k}">${p130Ik(P130_SR_MODE[k][1], 16)} ${P130_SR_MODE[k][0]}</button>`).join('')}</div>
+      <div class="p130-sr-input">${p130Ik('scan', 20)}<input id="p130-sr-in" autocomplete="off" spellcheck="false" placeholder="Scan / ketik No Resi lalu Enter"></div>
+      <div class="p130-sr-status" id="p130-sr-status" aria-live="polite"></div>
+      <div class="p130-sr-hitung" id="p130-sr-hitung"></div>
+      <div class="p130-sr-daftar" id="p130-sr-daftar"></div></aside>`);
+    a = el('p130-sr');
+    const inp = el('p130-sr-in');
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); const v = inp.value.trim(); inp.value = ''; if (v) p130SrScan_(v); } });
+    a.addEventListener('click', e => { const b = e.target.closest('[data-p130-sr]'); if (b) { P130.sr.mode = b.dataset.p130Sr; p130SrRender_(); el('p130-sr-in').focus(); } });
+  }
+  a.classList.add('buka'); el('p130-sr-latar').classList.add('buka');
+  p130SrRender_(); clearInterval(P130.sr.t); P130.sr.t = setInterval(p130SrRender_, 700);
+  setTimeout(() => el('p130-sr-in').focus(), 60);
+}
+function p130SrTutup() {
+  const a = el('p130-sr'); if (a) a.classList.remove('buka'); const l = el('p130-sr-latar'); if (l) l.classList.remove('buka');
+  clearInterval(P130.sr.t); try { if (typeof ccMuat === 'function') ccMuat(true); } catch (e) { }
+}
+function p130SrScan_(v) {
+  try { getAudioCtx(); } catch (e) { }
+  currentMode = P130.sr.mode; scanPendingModeAktif = false; // alur HP: mode aktif menentukan tipe scan
+  scanMasukAntrean(v);
+  P130.sr.akhir = { teks: (el('last-status') || {}).textContent || '', kelas: (el('last-status') || {}).className || '' };
+  p130SrRender_();
+}
+function p130SrRender_() {
+  const a = el('p130-sr'); if (!a || !a.classList.contains('buka')) return;
+  const m = P130.sr.mode, modeIt = it => (typeof scanModeItem_ === 'function' ? scanModeItem_(it) : it.mode) === m;
+  a.querySelectorAll('[data-p130-sr]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.p130Sr === m)));
+  a.dataset.mode = m;
+  const antre = (typeof scanAntrean !== 'undefined' ? scanAntrean : []).filter(modeIt), gagal = (typeof scanGagal !== 'undefined' ? scanGagal : []).filter(modeIt), ok = (typeof scanBerhasil !== 'undefined' ? scanBerhasil : []).filter(modeIt);
+  const st = el('last-status'), teks = st ? st.textContent : '', kelas = st ? st.className : '';
+  const jenis = /\berr\b/.test(kelas) ? 'err' : /\bdup\b/.test(kelas) ? 'dup' : /\bok\b/.test(kelas) ? 'ok' : '';
+  el('p130-sr-status').innerHTML = teks && P130.sr.akhir ? `<div class="p130-sr-kartu ${jenis}">${p130Ik(jenis || 'scan', 20)}<span>${p130E(teks.replace(/^[^\w(]+/, ''))}</span></div>` : '<div class="p130-sr-kartu">' + p130Ik('scan', 20) + '<span>Siap scan ' + P130_SR_MODE[m][0].toLowerCase() + '</span></div>';
+  el('p130-sr-hitung').innerHTML = `<span class="antre"><b>${antre.length}</b> antre</span><span class="ok"><b>${ok.length}</b> berhasil</span><span class="err"><b>${gagal.length}</b> gagal</span>${gagal.length && typeof scanRetryGagal === 'function' ? '<button type="button" onclick="scanRetryGagal()">Coba lagi</button>' : ''}`;
+  const baris = [].concat(antre.map(x => ({ r: x.noResi, s: 'antre', k: 'menunggu dikirim' })), gagal.map(x => ({ r: x.noResi, s: 'err', k: x.error || 'gagal' })), ok.map(x => ({ r: x.noResi, s: 'ok', k: (x.waktu || '') + ' · ' + (x.kurir || '') + (x.ket || '') })));
+  const html = baris.slice(0, 60).map(x => `<div class="p130-sr-baris ${x.s}"><i></i><b>${p130E(x.r)}</b><small>${p130E(x.k)}</small></div>`).join('') || '<div class="p130-sr-kosong">Belum ada resi di sesi ini.</div>';
+  const d = el('p130-sr-daftar'); if (d._h !== html) { d.innerHTML = html; d._h = html; }
+}
+</script>
+<!-- ===== PAKET 130 SELESAI ===== -->
 
 
 </body>
