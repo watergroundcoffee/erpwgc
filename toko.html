@@ -243,6 +243,8 @@ footer.bawah .daya { grid-column: 1 / -1; border-top: 1px solid var(--garis); pa
 'use strict';
 /* ====== konfigurasi: backend sama dengan ERP (aksi publik toko_*) ====== */
 const API = (new URLSearchParams(location.search).get('api')) || 'https://cjqkllvcagrokswcesyp.supabase.co/functions/v1/goodang';
+// v2026.10.154 (Paket 133): toko online milik toko SaaS = toko.html?t=<kode toko> (tanpa t = toko utama)
+const TOKO_T = String(new URLSearchParams(location.search).get('t') || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40);
 const S = { toko: null, produk: [], kategori: [], katAktif: '', keranjang: [], ongkir: null, layanan: '', bayar: '', tujuan: null, kirim: false, akun: null };
 const $ = id => document.getElementById(id);
 const E = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -252,7 +254,7 @@ const muat = (k, d) => { try { const v = JSON.parse(localStorage.getItem('toko_'
 async function api(aksi, data, ms) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms || 30000);
   try {
-    const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ aksi }, data || {})), signal: ctl.signal });
+    const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ aksi }, data || {}, TOKO_T ? { __t: TOKO_T } : {})), signal: ctl.signal });
     return await r.json();
   } catch (e) { return { success: false, error: e.name === 'AbortError' ? 'Koneksi lambat, coba lagi.' : 'Tidak bisa terhubung ke toko. Periksa internet.' }; }
   finally { clearTimeout(t); }

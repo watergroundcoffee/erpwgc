@@ -1,6 +1,15 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
+<script id="p133-toko">/* v2026.10.154 (Paket 133) SaaS mandiri: kode toko (tenant) tersimpan di perangkat & ikut setiap permintaan ke server (kirimKeWebApp). Link ?t=<kode> = link toko / undangan staf. */
+(function(){var K='gd_toko';function baca(){try{return JSON.parse(localStorage.getItem(K)||'null')}catch(e){return null}}
+function simpan(t){try{if(t&&t.kode&&/^[a-z0-9-]{3,40}$/.test(t.kode))localStorage.setItem(K,JSON.stringify({kode:t.kode,nama:t.nama||'',utama:!!t.utama}))}catch(e){}}
+try{var q=new URLSearchParams(location.search),k=q.get('t');if(k&&/^[a-z0-9-]{3,40}$/.test(k)){var a=baca();if(!a||a.kode!==k)simpan({kode:k});q.delete('t');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q.toString():'')+location.hash)}}catch(e){}
+window.gdToko={baca:baca,simpan:simpan,lupa:function(){try{localStorage.removeItem(K)}catch(e){}},
+isi:function(kirim){var t=baca();if(t&&t.kode&&!kirim.__t)kirim.__t=t.kode},
+terima:async function(kirim,d,ulang){if(!d||typeof d!=='object')return null;if(d._tenant)simpan(d._tenant);if(d._langganan||d.langgananHabis){window.gdLangganan=d._langganan||window.gdLangganan||null;try{window.dispatchEvent(new CustomEvent('gd-langganan',{detail:{habis:!!d.langgananHabis,pesan:d.error||''}}))}catch(e){}}
+if(d.belumPunyaToko&&kirim.aksi==='login'&&kirim.idToken){try{window.dispatchEvent(new CustomEvent('gd-belum-punya-toko',{detail:{idToken:kirim.idToken,email:d.email||''}}))}catch(e){}}
+if(Array.isArray(d.pilihToko)&&d.pilihToko.length&&typeof window.p133PilihToko==='function'&&ulang){var kd=await window.p133PilihToko(d.pilihToko);if(kd){simpan(d.pilihToko.filter(function(x){return x.kode===kd})[0]||{kode:kd});return await ulang(kd)}}return null}};})();</script>
 <script id="gd-format">/* v2026.10.146 · Standar App Hermawan K-002: SATU format uang tampilan "Rp 1,250,000,-" (minus "-Rp 1,250,000,-"). Ekspor Excel tetap angka murni. */function gdRp(n,o){var v=Math.round(Number(n)||0),t='Rp '+Math.abs(v).toLocaleString('en-US')+',-';if(v<0)return o&&o.kurung?'('+t+')':'-'+t;return t}</script>
 <script id="p117-odoo-awal">/* v2026.10.144 (DN-119): tema bawaan "goodang" (di atas struktur Odoo) · Odoo & Klasik tetap bisa dipilih */try{var t_=localStorage.getItem('p117_tema')||'goodang';if(t_!=='klasik')document.documentElement.classList.add('p117-odoo');if(t_==='goodang')document.documentElement.classList.add('p123-gd');if(localStorage.getItem('p123_bantuan')!=='tampil')document.documentElement.classList.add('p123-ringkas')}catch(e){document.documentElement.classList.add('p117-odoo','p123-gd','p123-ringkas')}</script>
 <meta charset="UTF-8">
@@ -95,7 +104,7 @@
 (function () {
   'use strict';
   if (window.omxAnalitik) return;
-  var VERSI = 'v2026.10.153';
+  var VERSI = 'v2026.10.154';
   var URL_CADANGAN = 'https://cjqkllvcagrokswcesyp.supabase.co/functions/v1/goodang';
   // v2026.10.110 (Paket 90): dikirim tiap 20 menit / 200 catatan (dulu 5 menit / 50) - catatan tetap aman di IndexedDB, hemat panggilan server
   var KIRIM_TIAP_MS = 20 * 60000, KIRIM_TIAP_JUMLAH = 200, MAKS_ANTRE = 20000, SESI_DIAM_MS = 30 * 60000;
@@ -8760,6 +8769,9 @@ body > .log-tindakan { bottom: calc(14px + env(safe-area-inset-bottom, 0px)); ri
           <div class="login-web-subheading" style="text-align:center;">Masuk pakai akun Google, atau opsi lain di bawah</div>
           <div id="google-signin-button" style="display:flex; justify-content:center;"></div>
           <div class="status-text err" id="login-status" style="text-align:center; margin-top:8px;"></div>
+          <!-- v2026.10.154 (Paket 133): HP - masuk dengan email & buka toko baru (SaaS) -->
+          <button type="button" class="p133-btn p133-garis" style="margin-top:12px" onclick="p133MasukEmailBuka()"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg> Masuk dengan email</button>
+          <button type="button" class="p133-buka-toko" onclick="p133DaftarBuka()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M9 20v-6h6v6"/></svg><span><b>Buka toko baru di goodang</b><small>Rp 60,000,- / bulan · gratis 14 hari</small></span></button>
 
           <div class="login-alt-divider">atau</div>
           <div class="login-alt-options" id="login-alt-options-mobile">
@@ -9846,6 +9858,7 @@ body > .log-tindakan { bottom: calc(14px + env(safe-area-inset-bottom, 0px)); ri
         </form>
         <div class="status-text err" id="login-status-web" style="text-align:center; margin-top:10px;" role="status" aria-live="polite"></div>
         <div class="lgx-ganti"><span id="lgx-ganti-teks">Belum punya akun?</span> <a href="#" id="lgx-ganti-link" onclick="loginGantiModeEmail(event)">Daftar dengan email</a></div>
+        <button type="button" class="p133-buka-toko" id="p133-buka-toko" onclick="p133DaftarBuka()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M9 20v-6h6v6"/></svg><span><b>Buka toko baru di goodang</b><small>Rp 60,000,- / bulan · gratis 14 hari</small></span></button>
 
         <div class="login-alt-divider">atau lanjut dengan</div>
         <div id="google-signin-button-web"></div>
@@ -10018,6 +10031,7 @@ body > .log-tindakan { bottom: calc(14px + env(safe-area-inset-bottom, 0px)); ri
               </div>
               <div class="omtb-garis"></div>
               <button type="button" class="omtb-item" role="menuitem" onclick="akunBukaPengaturan()"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a7 7 0 0 1 7-7h2a7 7 0 0 1 7 7v1"/></svg> Pengaturan Akun</button>
+              <button type="button" class="omtb-item" role="menuitem" id="omtb-item-langganan" hidden onclick="omtbTutupSemua(); p133LanggananBuka()"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/><path d="M7 15h4"/></svg> Toko &amp; Langganan</button>
               <button type="button" class="omtb-item omtb-item-toko" role="menuitem" id="omtb-item-toko" onclick="tokoBukaPengaturan()"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9"/><path d="M3 9h18v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z"/><path d="M5 13v7h14v-7"/><path d="M10 20v-4h4v4"/></svg><span class="omtb-item-teks">Pengaturan Toko<small id="omtb-item-toko-aktif"></small></span><span id="omtb-toko-ikon" class="omtb-item-toko-ikon" aria-hidden="true"></span></button>
               <a href="#pengaturan/tampilan" class="web-nav-item omtb-item" role="menuitem" data-tab="pengaturan" id="btn-nav-pengaturan" style="display:none;" onclick="omtbTutupSemua(); gantiTabWeb('pengaturan'); pgtBukaSubMenu('tampilan')"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg> Pengaturan Sistem</a>
               <a href="#tagihan" class="web-nav-item omtb-item" role="menuitem" data-tab="tagihan" id="btn-nav-tagihan" style="display:none;" onclick="omtbTutupSemua(); gantiTabWeb('tagihan'); billingMuatPengaturan();"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h3"/></svg> Tagihan</a>
@@ -46077,6 +46091,7 @@ async function kirimKeWebApp(body, waktuTunggu) {
   // Statistik Pengguna: catat nama aksi, berhasil/gagal, durasi, waktu server vs jaringan (tidak menunda apa pun)
   const anTok = window.omxAnalitik ? omxAnalitik.mulaiPermintaan(kirim.aksi, !!kirim.otomatis) : null;
   let anRes = null, anData = null, anErr = null, anTerima = 0;
+  try { if (window.gdToko) gdToko.isi(kirim); } catch (eT) { } // v2026.10.154 (Paket 133): kode toko ikut setiap permintaan
   const badanKirim = JSON.stringify(kirim);
   try {
     const res = await fetch(WEB_APP_URL, {
@@ -46097,6 +46112,8 @@ async function kirimKeWebApp(body, waktuTunggu) {
       throw new Error(`Respons server bukan JSON (HTTP ${res.status}). ${cuplikan || '(kosong)'}`);
     }
     sesiProsesRespons_(hasilJson);
+    // v2026.10.154 (Paket 133): simpan toko & status langganan; email di beberapa toko -> pilih toko lalu kirim ulang
+    try { if (window.gdToko) { const ulang = await gdToko.terima(kirim, hasilJson, (kode) => kirimKeWebApp(Object.assign({}, body, { __t: kode }), waktuTunggu)); if (ulang) hasilJson = ulang; } } catch (eT) { }
     anData = hasilJson;
     return hasilJson;
   } catch (err) {
@@ -104451,7 +104468,7 @@ async function p123ByrInfo_(o) {
   bar.insertAdjacentHTML('beforeend', `<button class="web-chart-toggle-btn" data-pgtsub="toko" onclick="pgtBukaSubMenu('toko')" style="padding:7px 14px;">🛒 Toko Online</button>`);
   int.insertAdjacentHTML('afterend', `<div class="p70-panel" id="p123-toko" data-pgtgroup="toko" style="display:none;"></div>`);
 })();
-function p123TokoUrl_() { try { return new URL('toko.html', location.href.split('#')[0]).href; } catch (e) { return 'toko.html'; } }
+function p123TokoUrl_() { try { const u = new URL('toko.html', location.href.split('#')[0]); u.search = ''; const t = window.gdToko && gdToko.baca(); if (t && t.kode && !t.utama) u.searchParams.set('t', t.kode); return u.href; } catch (e) { return 'toko.html'; } } // v2026.10.154: toko SaaS -> toko.html?t=<kode>
 async function p123TokoMuat() {
   const w = el('p123-toko'); if (!w) return;
   w.innerHTML = '<div class="p70-kecil">Memuat setelan toko…</div>';
@@ -104499,7 +104516,7 @@ function p123TokoRender_() {
       <div class="p123t-kartu" style="margin-top:14px;"><header>🔑 Kunci Midtrans <small>dashboard.midtrans.com › Settings › Access Keys</small></header>
         <div class="baris"><label>Mode<select data-mt="env"><option value="production" ${mt.env !== 'sandbox' ? 'selected' : ''}>Produksi (uang asli)</option><option value="sandbox" ${mt.env === 'sandbox' ? 'selected' : ''}>Sandbox (uji coba)</option></select></label>
         <label>Server Key<input data-mt="serverKey" value="${p123E(mt.serverKey)}" placeholder="Mid-server-…" autocomplete="off"></label><label>Client Key<input data-mt="clientKey" value="${p123E(mt.clientKey)}" placeholder="Mid-client-…" autocomplete="off"></label></div>
-        <div class="p123t-info">Notification URL (tempel di Midtrans › Settings › Payment › Notification URL):<br><code>${p123E(typeof WEB_APP_URL !== 'undefined' ? WEB_APP_URL : '')}</code><br>Pembayaran yang berhasil otomatis mengubah pesanan jadi <b>Dibayar</b> dan memotong stok.</div></div>
+        <div class="p123t-info">Notification URL (tempel di Midtrans › Settings › Payment › Notification URL):<br><code>${p123E((typeof WEB_APP_URL !== 'undefined' ? WEB_APP_URL : '') + (function () { try { const t = window.gdToko && gdToko.baca(); return t && t.kode && !t.utama ? '?t=' + t.kode : ''; } catch (e) { return ''; } })())}</code><br>Pembayaran yang berhasil otomatis mengubah pesanan jadi <b>Dibayar</b> dan memotong stok.</div></div>
       <label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;"><input type="checkbox" data-t="kodeUnik" ${S.kodeUnik !== false ? 'checked' : ''}> Tambahkan kode unik (1–299) ke total transfer / QRIS statis agar mudah dicocokkan dengan mutasi bank</label>`;
   } else if (tab === 'kirim') {
     const o = S.ongkir || {};
@@ -106761,6 +106778,258 @@ function p132OfflineLaba_(harga, hpp) {
 }
 </script>
 <!-- ===== PAKET 132 SELESAI ===== -->
+<!-- ===== PAKET 133 (v2026.10.154) ===== -->
+<style id="p133-gaya">
+/* v2026.10.154 (Paket 133) SaaS mandiri: daftar toko baru, pilih toko, langganan Rp 60,000,- / bulan. Token kit (--brand ...). */
+.p133-buka-toko { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 14px; padding: 10px 12px; border: 1px dashed var(--brand-line, #BCD9DC); border-radius: 10px; background: var(--brand-soft, #E8F3F4); color: var(--brand, #0B5560); cursor: pointer; text-align: left; font: inherit; }
+.p133-buka-toko:hover { border-style: solid; }
+.p133-buka-toko span { display: flex; flex-direction: column; line-height: 1.3; }
+.p133-buka-toko b { font-size: 13px; }
+.p133-buka-toko small { font-size: 12px; color: var(--muted, #5A6B70); }
+.p133-lapis { position: fixed; inset: 0; z-index: 100000; background: rgba(19, 38, 42, .45); display: flex; align-items: center; justify-content: center; padding: 16px; padding-top: max(16px, env(safe-area-inset-top)); padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+.p133-kartu { position: relative; width: 100%; max-width: 420px; max-height: 100%; overflow: auto; background: var(--surface, #fff); color: var(--text, #13262A); border-radius: 16px; padding: 22px 20px 18px; box-shadow: 0 18px 50px rgba(0, 0, 0, .18); }
+.p133-kartu h3 { margin: 0 0 4px; font-size: 15px; font-weight: 800; color: #13262A; }
+.p133-kartu { color: #13262A; }
+.p133-kartu .p133-sub { margin: 0 0 14px; font-size: 12px; color: var(--muted, #5A6B70); }
+.p133-x { position: absolute; top: 10px; right: 10px; width: 32px; height: 32px; border: 0; border-radius: 50%; background: transparent; color: var(--muted, #5A6B70); cursor: pointer; display: grid; place-items: center; }
+.p133-x:hover { background: var(--bg, #F4F6F6); }
+.p133-f { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+.p133-f label { font-size: 12px; font-weight: 700; color: var(--muted, #5A6B70); }
+.p133-f input { height: 40px; padding: 0 12px; border: 1px solid var(--border-strong, #D3DCDE); border-radius: 8px; font: inherit; font-size: 14px; background: #fff; color: inherit; }
+.p133-f input:focus { outline: 2px solid var(--brand-line, #BCD9DC); border-color: var(--brand, #0B5560); }
+.p133-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--brand, #0B5560); background: var(--brand, #0B5560); color: #fff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; width: 100%; }
+.p133-btn:hover { background: var(--brand-hover, #08434C); }
+.p133-btn[disabled] { opacity: .6; cursor: wait; }
+.p133-btn.p133-garis { background: #fff; color: var(--brand, #0B5560); border-color: var(--border-strong, #D3DCDE); }
+.p133-pesan { min-height: 18px; margin: 8px 0 0; font-size: 12px; text-align: center; color: var(--danger, #DC2626); }
+.p133-catatan { margin-top: 10px; font-size: 11px; text-align: center; color: var(--faint, #8A9A9E); }
+.p133-daftar-toko { display: flex; flex-direction: column; gap: 8px; }
+.p133-baris { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--border, #E1E7E8); font-size: 13px; }
+.p133-baris span:first-child { color: var(--muted, #5A6B70); }
+.p133-baris b { text-align: right; }
+.p133-salin { display: flex; gap: 6px; margin: 6px 0 12px; }
+.p133-salin input { flex: 1; min-width: 0; height: 36px; padding: 0 10px; border: 1px solid var(--border, #E1E7E8); border-radius: 8px; font-size: 12px; color: var(--muted, #5A6B70); background: var(--bg, #F4F6F6); }
+.p133-salin button { height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--border-strong, #D3DCDE); background: #fff; font-weight: 700; cursor: pointer; }
+.p133-lencana { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--brand-soft, #E8F3F4); color: var(--brand, #0B5560); }
+.p133-lencana.p133-perhatian { background: var(--accent-soft, #FFF3E5); color: #9A4F05; }
+.p133-lencana.p133-bahaya { background: var(--danger-soft, #FDECEC); color: var(--danger, #DC2626); }
+.p133-pita { position: fixed; left: 50%; transform: translateX(-50%); top: max(8px, env(safe-area-inset-top)); z-index: 99990; display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 14px; border-radius: 999px; background: var(--surface, #fff); border: 1px solid var(--accent, #F28B1E); box-shadow: 0 6px 20px rgba(0, 0, 0, .12); font-size: 12px; max-width: calc(100vw - 24px); }
+.p133-pita button { border: 0; border-radius: 999px; padding: 5px 12px; font-weight: 700; font-size: 12px; cursor: pointer; background: var(--brand, #0B5560); color: #fff; }
+.p133-pita .p133-tutup-pita { background: transparent; color: var(--muted, #5A6B70); padding: 4px 6px; }
+</style>
+<script id="p133-ui">
+/* =====================================================================================
+   PAKET 133 (v2026.10.154) - 5 Des 2026 · SaaS MANDIRI (blok ini hanya fungsi baru, tanpa pembungkus)
+   - Login › "Buka toko baru di goodang": akun goodang sendiri yang KOSONG (aksi saas_daftar), langsung masuk sebagai Owner.
+   - Email terdaftar di beberapa toko -> jendela "Pilih toko" (kirim ulang otomatis lewat gdToko.terima di kirimKeWebApp).
+   - Menu akun › "Toko & Langganan": status uji coba / aktif, Rp 60,000,- / bulan, tombol Bayar (Billing Hub), link undang staf (?t=kode).
+   - Pita kecil di atas saat sisa <= 7 hari; jendela terkunci saat masa aktif lewat masa tenggang (data tetap aman).
+   ===================================================================================== */
+const P133_IKON_X = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+function p133E(v) { return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function p133Rp(n) { try { return gdRp(n); } catch (e) { return 'Rp ' + Number(n || 0).toLocaleString('en-US') + ',-'; } }
+function p133Tutup(id) { const x = document.getElementById(id); if (x) x.remove(); }
+function p133Jendela(id, isi, bisaTutup) {
+  p133Tutup(id);
+  const w = document.createElement('div');
+  w.className = 'p133-lapis'; w.id = id;
+  w.innerHTML = '<div class="p133-kartu" role="dialog" aria-modal="true">' + (bisaTutup === false ? '' : '<button type="button" class="p133-x" aria-label="Tutup" data-p133-tutup>' + P133_IKON_X + '</button>') + isi + '</div>';
+  if (bisaTutup !== false) {
+    w.addEventListener('click', (e) => { if (e.target === w || e.target.closest('[data-p133-tutup]')) w.remove(); });
+    w.addEventListener('keydown', (e) => { if (e.key === 'Escape') w.remove(); });
+  }
+  document.body.appendChild(w);
+  return w;
+}
+
+/* ---------- Daftar toko baru ---------- */
+let p133Google_ = null; // { idToken, email } - daftar lewat akun Google (tanpa password)
+function p133DaftarBuka(google) {
+  p133Google_ = (google && google.idToken) ? google : null;
+  const g = p133Google_;
+  const w = p133Jendela('p133-daftar', `
+    <h3>Buka toko baru di goodang</h3>
+    <p class="p133-sub">Cukup 2rb per hari · ${p133E(p133Rp(60000))} / bulan · gratis 14 hari pertama</p>
+    <form id="p133-form" novalidate onsubmit="return p133DaftarKirim(event)">
+      ${g ? `<div class="p133-baris" style="margin-bottom:10px"><span>Akun Google</span><b>${p133E(g.email || '-')}</b></div>` : ''}
+      <div class="p133-f"><label for="p133-usaha">Nama usaha / toko</label><input id="p133-usaha" maxlength="60" autocomplete="organization" placeholder="mis. Kopi Senja"></div>
+      <div class="p133-f"><label for="p133-nama">Nama kamu</label><input id="p133-nama" maxlength="80" autocomplete="name"></div>
+      <div class="p133-f"><label for="p133-wa">No WhatsApp</label><input id="p133-wa" inputmode="tel" maxlength="16" autocomplete="tel" placeholder="08xx"></div>
+      ${g ? '' : `<div class="p133-f"><label for="p133-email">Email</label><input id="p133-email" type="email" inputmode="email" autocomplete="username" placeholder="nama@email.com"></div>
+      <div class="p133-f"><label for="p133-pw">Password</label><input id="p133-pw" type="password" autocomplete="new-password" placeholder="Minimal 8 karakter, huruf + angka"></div>`}
+      <button type="submit" class="p133-btn" id="p133-kirim">Buka toko · gratis 14 hari</button>
+      <p class="p133-pesan" id="p133-pesan" role="status" aria-live="polite"></p>
+    </form>
+    <p class="p133-catatan">Akun baru kosong & hanya milikmu. Tanpa kartu kredit.</p>`);
+  setTimeout(() => { const i = w.querySelector('#p133-usaha'); if (i) i.focus(); }, 30);
+}
+async function p133DaftarKirim(e) {
+  if (e) e.preventDefault();
+  const v = (id) => (document.getElementById(id) || {}).value || '';
+  const pesan = (t, ok) => { const p = document.getElementById('p133-pesan'); if (p) { p.textContent = t; p.style.color = ok ? 'var(--muted, #5A6B70)' : ''; } };
+  const namaUsaha = v('p133-usaha').trim(), nama = v('p133-nama').trim(), telepon = v('p133-wa').replace(/\D/g, '');
+  const email = (typeof p131EmailLayar_ === 'function') ? p131EmailLayar_(v('p133-email')) : v('p133-email').trim().toLowerCase();
+  const password = v('p133-pw');
+  if (namaUsaha.length < 2) { pesan('Nama usaha wajib diisi.'); return false; }
+  if (nama.length < 2) { pesan('Nama kamu wajib diisi.'); return false; }
+  if (telepon && telepon.length < 9) { pesan('No WhatsApp belum benar.'); return false; }
+  const g = p133Google_;
+  if (!g) {
+  if (email.length > 254 || !/^[a-z0-9._%+-]{1,64}@[a-z0-9-]{1,63}(\.[a-z0-9-]{1,63})*\.[a-z]{2,24}$/.test(email)) { pesan('Format email belum benar.'); return false; }
+  if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) { pesan('Password minimal 8 karakter, kombinasi huruf dan angka.'); return false; }
+  }
+  const b = document.getElementById('p133-kirim');
+  if (b.disabled) return false;
+  b.disabled = true; pesan('Menyiapkan toko…', true);
+  let d;
+  try { d = await postJson(g ? { aksi: 'saas_daftar', namaUsaha, nama, telepon, idToken: g.idToken, segar: true } : { aksi: 'saas_daftar', namaUsaha, nama, telepon, email, password, segar: true }, 60000); }
+  catch (err) { d = { success: false, error: 'Gagal terhubung: ' + err.message }; }
+  b.disabled = false;
+  if (!d || !d.success) { pesan(String((d && d.error) || 'Pendaftaran gagal.')); return false; }
+  p133Tutup('p133-daftar');
+  try { if (d._tenant && window.gdToko) gdToko.simpan(d._tenant); } catch (eT) { }
+  await loginSelesai_(d);
+  p133SetelahMasuk_();
+  try { omxToast('✓ Toko ' + namaUsaha + ' siap. Hubungkan Shopee / TikTok di Pengaturan › Toko & API.', 'ok'); } catch (eT) { }
+  return false;
+}
+
+/* ---------- HP: masuk dengan email (layar login HP hanya punya Google / PIN) ---------- */
+function p133MasukEmailBuka() {
+  const w = p133Jendela('p133-masuk', `
+    <h3>Masuk dengan email</h3>
+    <p class="p133-sub">Akun goodang (pemilik toko / staf)</p>
+    <form novalidate onsubmit="return p133MasukEmailKirim(event)">
+      <div class="p133-f"><label for="p133-m-email">Email</label><input id="p133-m-email" type="email" inputmode="email" autocomplete="username" placeholder="nama@email.com"></div>
+      <div class="p133-f"><label for="p133-m-pw">Password</label><input id="p133-m-pw" type="password" autocomplete="current-password"></div>
+      <button type="submit" class="p133-btn" id="p133-m-kirim">Masuk</button>
+      <p class="p133-pesan" id="p133-m-pesan" role="status" aria-live="polite"></p>
+    </form>`);
+  setTimeout(() => { const i = w.querySelector('#p133-m-email'); if (i) i.focus(); }, 30);
+}
+async function p133MasukEmailKirim(e) {
+  if (e) e.preventDefault();
+  const pesan = (t) => { const p = document.getElementById('p133-m-pesan'); if (p) p.textContent = t; };
+  const raw = (document.getElementById('p133-m-email') || {}).value || '';
+  const email = (typeof p131EmailLayar_ === 'function') ? p131EmailLayar_(raw) : raw.trim().toLowerCase();
+  const pw = (document.getElementById('p133-m-pw') || {}).value || '';
+  if (!email || !pw) { pesan('Email dan password wajib diisi.'); return false; }
+  const b = document.getElementById('p133-m-kirim'); if (b.disabled) return false;
+  b.disabled = true; pesan('');
+  let d;
+  try { d = await postJson({ aksi: 'login_email', emailLogin: email, email, password: pw, segar: true }, 30000); }
+  catch (err) { d = { success: false, error: 'Gagal terhubung: ' + err.message }; }
+  b.disabled = false;
+  if (!d || !d.success) { pesan(String((d && d.error) || 'Login gagal.').replace(/^Error:\s*/, '')); return false; }
+  p133Tutup('p133-masuk');
+  if (d.aktif) { await loginSelesai_(d); p133SetelahMasuk_(); }
+  else { currentUser = d; try { omxSimpanUser_(); } catch (eS) { } try { tampilkanMenungguApproval(); } catch (eS) { } }
+  return false;
+}
+
+/* ---------- Pilih toko (email terdaftar di beberapa toko) ---------- */
+window.p133PilihToko = function (daftar) {
+  return new Promise((selesai) => {
+    const w = p133Jendela('p133-pilih', `
+      <h3>Pilih toko</h3>
+      <p class="p133-sub">Email ini terdaftar di beberapa toko.</p>
+      <div class="p133-daftar-toko">${daftar.map(t => `<button type="button" class="p133-btn p133-garis" data-kode="${p133E(t.kode)}">${p133E(t.nama || t.kode)}</button>`).join('')}</div>`);
+    w.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-kode]');
+      if (b) { w.remove(); selesai(b.getAttribute('data-kode')); }
+      else if (!document.body.contains(w)) selesai(null);
+    });
+    new MutationObserver((m, ob) => { if (!document.body.contains(w)) { ob.disconnect(); selesai(null); } }).observe(document.body, { childList: true });
+  });
+};
+
+/* ---------- Toko & Langganan ---------- */
+function p133StatusTeks_(L) {
+  if (!L || L.tanpaBatas) return { teks: 'Aktif', kelas: '' };
+  if (L.tertutup) return { teks: 'Masa aktif berakhir', kelas: 'p133-bahaya' };
+  if (L.tenggang) return { teks: 'Masa tenggang', kelas: 'p133-bahaya' };
+  if ((L.sisaHari || 0) <= 7) return { teks: 'Sisa ' + L.sisaHari + ' hari', kelas: 'p133-perhatian' };
+  return { teks: 'Aktif · sisa ' + L.sisaHari + ' hari', kelas: '' };
+}
+async function p133LanggananBuka(terkunci) {
+  const t = (window.gdToko && gdToko.baca()) || {};
+  const w = p133Jendela('p133-langganan', '<h3>Toko &amp; Langganan</h3><p class="p133-sub">Memuat…</p>', !terkunci);
+  let d;
+  try { d = await postJson({ aksi: 'saas_status', segar: true }, 30000); } catch (e) { d = { success: false, error: e.message }; }
+  if (!document.body.contains(w)) return;
+  const kartu = w.querySelector('.p133-kartu');
+  if (!d || !d.success) { kartu.querySelector('.p133-sub').textContent = (d && d.error) || 'Gagal memuat.'; return; }
+  window.gdLangganan = d.langganan;
+  const L = d.langganan || {}, st = p133StatusTeks_(L);
+  const link = location.origin + location.pathname + '?t=' + encodeURIComponent(d.toko.kode);
+  const tgl = L.aktifSampai ? new Date(L.aktifSampai).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '-';
+  kartu.innerHTML = (terkunci ? '' : '<button type="button" class="p133-x" aria-label="Tutup" data-p133-tutup>' + P133_IKON_X + '</button>') + `
+    <h3>${p133E(d.toko.nama)}</h3>
+    <p class="p133-sub">${terkunci ? 'Masa aktif toko berakhir. Data tetap aman - perpanjang untuk lanjut.' : 'Kode toko: ' + p133E(d.toko.kode)}</p>
+    <div class="p133-baris"><span>Status</span><b><span class="p133-lencana ${st.kelas}">${p133E(st.teks)}</span></b></div>
+    ${L.tanpaBatas ? '' : `<div class="p133-baris"><span>Aktif sampai</span><b>${p133E(tgl)}</b></div>`}
+    <div class="p133-baris"><span>Harga</span><b>${p133E(p133Rp(d.harga || 60000))} / bulan</b></div>
+    ${d.isOwner && !d.toko.utama ? `<div style="margin-top:14px"><label class="p133-f" style="margin:0"><span style="font-size:12px;font-weight:700;color:var(--muted,#5A6B70)">Link undang staf</span></label>
+      <div class="p133-salin"><input id="p133-link" readonly value="${p133E(link)}"><button type="button" onclick="p133Salin()">Salin</button></div></div>
+      <button type="button" class="p133-btn" id="p133-bayar" onclick="p133Bayar()">Bayar ${p133E(p133Rp(d.harga || 60000))} · 1 bulan</button>` : ''}
+    ${terkunci ? '<button type="button" class="p133-btn p133-garis" style="margin-top:8px" onclick="p133Tutup(\'p133-langganan\'); logout()">Keluar</button>' : ''}
+    <p class="p133-pesan" id="p133-pesan-bayar" role="status" aria-live="polite"></p>`;
+}
+function p133Salin() {
+  const i = document.getElementById('p133-link'); if (!i) return;
+  const ok = () => { try { omxToast('✓ Link disalin - kirim ke staf lewat WhatsApp', 'ok'); } catch (e) { } };
+  try { navigator.clipboard.writeText(i.value).then(ok, () => { i.select(); document.execCommand('copy'); ok(); }); } catch (e) { i.select(); document.execCommand('copy'); ok(); }
+}
+async function p133Bayar() {
+  const b = document.getElementById('p133-bayar'), p = document.getElementById('p133-pesan-bayar');
+  const t = (window.gdToko && gdToko.baca()) || {};
+  if (!b || b.disabled) return;
+  b.disabled = true; if (p) { p.style.color = 'var(--muted, #5A6B70)'; p.textContent = 'Membuat tagihan…'; }
+  let d;
+  try { d = await postJson({ aksi: 'saas_bayar', kembali: location.origin + location.pathname + '?t=' + encodeURIComponent(t.kode || '') }, 45000); }
+  catch (e) { d = { success: false, error: 'Gagal terhubung: ' + e.message }; }
+  b.disabled = false;
+  if (d && d.success && d.url) { location.href = d.url; return; }
+  if (p) { p.style.color = ''; p.textContent = (d && d.error) || 'Pembayaran gagal dibuat.'; }
+}
+
+/* ---------- pita sisa hari & kunci saat habis ---------- */
+function p133Pita_() {
+  const L = window.gdLangganan, t = (window.gdToko && gdToko.baca()) || {};
+  const m = document.getElementById('omtb-item-langganan');
+  if (m) m.hidden = !(t.kode && !t.utama);
+  p133Tutup('p133-pita');
+  if (!L || L.tanpaBatas || !currentUser) return;
+  if (L.tertutup) { if (!document.getElementById('p133-langganan')) p133LanggananBuka(true); return; }
+  const kunciTutup = 'p133_pita_' + new Date().toISOString().slice(0, 10);
+  if ((L.sisaHari || 0) > 7 || (!L.tenggang && localStorage.getItem(kunciTutup))) return;
+  const st = p133StatusTeks_(L);
+  const w = document.createElement('div');
+  w.className = 'p133-pita'; w.id = 'p133-pita';
+  w.innerHTML = `<span>${p133E(L.tenggang ? 'Masa aktif habis - segera perpanjang' : (L.sisaHari <= 0 ? 'Hari terakhir uji coba' : st.teks + ' masa aktif'))}</span>
+    <button type="button" onclick="p133LanggananBuka()">Perpanjang</button>
+    <button type="button" class="p133-tutup-pita" aria-label="Tutup" onclick="try{localStorage.setItem('${kunciTutup}','1')}catch(e){};p133Tutup('p133-pita')">${P133_IKON_X}</button>`;
+  document.body.appendChild(w);
+}
+function p133SetelahMasuk_() { setTimeout(p133Pita_, 300); }
+// Masuk dengan Google, email belum punya toko -> langsung tawarkan buka toko dengan akun Google itu
+window.addEventListener('gd-belum-punya-toko', (e) => { try { loginTampilPesan_(''); } catch (eT) { } p133DaftarBuka(e.detail || null); });
+window.addEventListener('gd-langganan', (e) => {
+  if (e.detail && e.detail.habis && currentUser) { if (!document.getElementById('p133-langganan')) p133LanggananBuka(true); return; }
+  p133SetelahMasuk_();
+});
+document.addEventListener('DOMContentLoaded', () => {
+  const t = (window.gdToko && gdToko.baca()) || null;
+  if (t && !t.utama && t.nama) { const f = document.getElementById('login-brand-fallback-text'); if (f) f.textContent = t.nama; }
+  // sudah login di toko SaaS -> segarkan status langganan sekali (ringan, tanpa menjalankan Code.gs)
+  setTimeout(async () => {
+    const tk = (window.gdToko && gdToko.baca()) || null;
+    if (!tk || tk.utama || typeof currentUser === 'undefined' || !currentUser) { p133Pita_(); return; }
+    try { const d = await postJson({ aksi: 'saas_status' }, 20000, true); if (d && d.success) { window.gdLangganan = d.langganan; p133Pita_(); } } catch (e) { }
+  }, 2500);
+});
+</script>
+<!-- ===== PAKET 133 SELESAI ===== -->
 
 
 </body>

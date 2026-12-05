@@ -161,7 +161,12 @@ nav.bawah button.on { color: var(--brand); font-weight: 600; } nav.bawah button.
 </nav>
 <script>
 'use strict';
-const VERSI = 'v2026.10.151', API = 'https://cjqkllvcagrokswcesyp.supabase.co/functions/v1/goodang';
+const VERSI = 'v2026.10.154', API = 'https://cjqkllvcagrokswcesyp.supabase.co/functions/v1/goodang';
+// v2026.10.154 (Paket 133): kode toko (SaaS) ikut setiap permintaan; link ?t=<kode> disimpan sekali
+function gdT_(o) { try { const t = JSON.parse(localStorage.getItem('gd_toko') || 'null'); if (t && t.kode && !o.__t) o.__t = t.kode; } catch (e) { } return o; }
+function gdTSimpan_(d) { try { if (d && d._tenant && /^[a-z0-9-]{3,40}$/.test(d._tenant.kode)) localStorage.setItem('gd_toko', JSON.stringify({ kode: d._tenant.kode, nama: d._tenant.nama || '', utama: !!d._tenant.utama })); } catch (e) { } }
+try { const k = new URLSearchParams(location.search).get('t'); if (k && /^[a-z0-9-]{3,40}$/.test(k)) localStorage.setItem('gd_toko', JSON.stringify({ kode: k })); } catch (e) { }
+
 const $ = id => document.getElementById(id);
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const rp = n => { const v = Math.round(Number(n) || 0), t = 'Rp ' + Math.abs(v).toLocaleString('en-US') + ',-'; return v < 0 ? '-' + t : t; }; // K-002
@@ -172,7 +177,7 @@ async function api(body, ms) {
   const u = sesi(); if (!u || !u.sessionToken) { $('masuk').classList.add('on'); throw new Error('Belum masuk'); }
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms || 45000);
   try {
-    const res = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ email: u.email, sessionToken: u.sessionToken, perangkat: 'hp', aplikasi: 'owner' }, body)), signal: ctl.signal });
+    const res = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(gdT_(Object.assign({ email: u.email, sessionToken: u.sessionToken, perangkat: 'hp', aplikasi: 'owner' }, body))), signal: ctl.signal });
     const j = JSON.parse(await res.text());
     if (j._sesiBaru) { u.sessionToken = j._sesiBaru; localStorage.setItem('trg_user', JSON.stringify(u)); delete j._sesiBaru; }
     if (j.sesiHabis) { $('masuk').classList.add('on'); $('masuk-st').textContent = 'Sesi berakhir - silakan masuk lagi.'; throw new Error('Sesi berakhir'); }
