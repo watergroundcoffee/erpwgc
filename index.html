@@ -95,7 +95,7 @@
 (function () {
   'use strict';
   if (window.omxAnalitik) return;
-  var VERSI = 'v2026.10.152';
+  var VERSI = 'v2026.10.153';
   var URL_CADANGAN = 'https://cjqkllvcagrokswcesyp.supabase.co/functions/v1/goodang';
   // v2026.10.110 (Paket 90): dikirim tiap 20 menit / 200 catatan (dulu 5 menit / 50) - catatan tetap aman di IndexedDB, hemat panggilan server
   var KIRIM_TIAP_MS = 20 * 60000, KIRIM_TIAP_JUMLAH = 200, MAKS_ANTRE = 20000, SESI_DIAM_MS = 30 * 60000;
@@ -52245,6 +52245,7 @@ function tampilkanPreviewInvoice(data) {
   hideAllScreens();
   el('screen-invoice-preview').style.display = 'flex';
   tampilkanKontenPrintMobile();
+  try { p132InvoiceHp_(); } catch (e132) { } // v2026.10.153 (DN-261204-092424-689): nota HP diganti invoice yang sama persis dengan Cetak Invoice web
 }
 
 /* Fungsi generik: dipakai baik untuk invoice baru maupun cetak ulang pesanan lama */
@@ -53422,6 +53423,7 @@ function cetakDariDetail() {
   hideAllScreens();
   el('screen-invoice-preview').style.display = 'flex';
   tampilkanKontenPrintMobile();
+  try { p132InvoiceHp_(); } catch (e132) { } // v2026.10.153 (DN-261204-092424-689): nota HP diganti invoice yang sama persis dengan Cetak Invoice web
 }
 
 async function batalDariDetail() {
@@ -102017,7 +102019,8 @@ function p120IsiKpi_(A) {
   const opsIk = (t.ops || 0) + (t.iklan || 0);
   el('fin2-kpi-biaya').textContent = fin2Rp(t.ops);
   const pcs150 = typeof p125HKonteks_ === 'function' ? Number(p125HKonteks_().pcsPerPesanan) || 0 : 0; // v2026.10.150 (DN-113): Kalkulator memakai per pcs
-  el('fin2-kpi-biaya-sub').textContent = (n ? fin2Rp(t.ops / n) + '/pesanan' + (pcs150 > 1.05 ? ' (≈ ' + fin2Rp(t.ops / n / pcs150) + '/pcs di Kalkulator)' : '') + ' · ' : '') + 'iklan ' + fin2Rp(t.iklan) + (Object.values(A.rasio || {}).some(r => r.prediksi) ? ' · bulan berjalan memakai rata-rata bulan lalu' : '');
+  // v2026.10.153 (DN-261204-113504-219): biaya operasional & iklan = yang BENAR-BENAR tercatat di Finance pada periode ini (bukan perkiraan rata-rata)
+  el('fin2-kpi-biaya-sub').textContent = (t.opsSumber === 'aktual' ? 'tercatat di Finance periode ini' : 'perkiraan') + ' · iklan ' + fin2Rp(t.iklan) + (n ? ' · ' + fin2Rp(t.ops / n) + '/pesanan' + (pcs150 > 1.05 ? ' (≈ ' + fin2Rp(t.ops / n / pcs150) + '/pcs di Kalkulator)' : '') : '');
   const lb = el('fin2-kpi-laba'); lb.textContent = fin2Rp(t.laba); lb.classList.toggle('plus', t.laba > 0); lb.classList.toggle('minus', t.laba < 0);
   el('fin2-kpi-laba-sub').textContent = (t.omzet ? 'Margin ' + fin2Persen(t.laba / t.omzet) + ' · ' : '') + 'jumlah ' + n.toLocaleString('id-ID') + ' kartu laba';
   ['fin2-kpi-biaya', 'fin2-kpi-laba'].forEach(id => { const k = el(id) && el(id).closest('.fin2-kpi'); if (k) { k.classList.remove('p74-prediksi'); k.removeAttribute('title'); } });
@@ -102906,7 +102909,8 @@ function p121StrukHtml_(d) {
 
 /* ================= DN-213: KATALOG > HARGA · KELOLA HARGA (lihat terpasang -> rekomendasi -> draft -> konfirmasi kirim API) ================= */
 const P121H_KANAL = [{ k: 'shopee', label: 'Shopee', field: 'hargaShopee', coret: 'hargaCoretShopee', pf: ['Shopee'], aksi: 'sync_harga_shopee', grup: 'shopee' },
-  { k: 'tiktok', label: 'TikTok & Tokopedia', field: 'hargaTiktok', coret: 'hargaCoretTiktok', pf: ['TikTok Shop', 'Tokopedia'], aksi: 'sync_harga_tiktok', grup: 'tiktok' }];
+  { k: 'tiktok', label: 'TikTok & Tokopedia', field: 'hargaTiktok', coret: 'hargaCoretTiktok', pf: ['TikTok Shop', 'Tokopedia'], aksi: 'sync_harga_tiktok', grup: 'tiktok' },
+  { k: 'offline', label: 'Offline (Default)', field: 'hargaDefault', coret: '', pf: [], aksi: '', grup: 'offline' }]; // v2026.10.153 (DN-261204-095056-415): Harga Default pesanan offline
 function p121HState_() {
   if (!P121.harga) P121.harga = { q: '', saring: '', n: 60, draft: p121LsBaca('p121_harga_draft', {}), ai: {} };
   return P121.harga;
@@ -102932,22 +102936,25 @@ function p121HBiaya_() {
   return { opsPcs: Math.round((Number(t.opsPerPesanan) || 0) / pcs), iklan: (Number(t.iklanPct) || 0) / 100 };
 }
 function p121HLive_(sku, kanal) {
+  if (kanal.k === 'offline') { const it = (katalogHargaCache || []).find(x => x.sku === sku), v = Number(it && it.hargaDefault) || 0; return v ? { tayang: v, list: 0, n: 1, promo: false, waktu: '', offline: true } : null; } // v2026.10.153: harga default tersimpan di Produk Master
   const rows = ((typeof hargaLiveMap !== 'undefined' && hargaLiveMap[sku]) || []).filter(r => kanal.pf.includes(r.platform));
   if (!rows.length) return null;
   const tayang = rows.map(r => Number(r.hargaLive) || Number(r.hargaList) || 0).filter(v => v > 0), list = rows.map(r => Number(r.hargaList) || 0).filter(v => v > 0);
   return { tayang: tayang.length ? Math.min(...tayang) : 0, list: list.length ? Math.max(...list) : 0, n: rows.length, promo: rows.some(r => r.promo && String(r.promo).trim() && String(r.promo).trim() !== '-'), waktu: rows[0].waktu || '' };
 }
 function p121HLaba_(harga, hpp, kanal) { // v2026.10.146 (DN-747): biaya = mesin harga (TikTok & Tokopedia: ambil yang terkecil labanya)
+  if (kanal.k === 'offline') return p132OfflineLaba_(harga, hpp); // v2026.10.153
   const L = (kanal.grup === 'tiktok' ? ['tiktok', 'tokopedia'] : [kanal.grup]).map(g => p125HLaba_(g, harga, hpp)).filter(Boolean);
   return L.length ? L.sort((a, b) => a.laba - b.laba)[0] : null;
 }
 function p121HMargin_(it) { const m = it.marginCustom !== null && it.marginCustom !== undefined && it.marginCustom !== '' ? Number(it.marginCustom) : (typeof katalogMarginGlobalCache !== 'undefined' ? Number(katalogMarginGlobalCache) : 30); return Math.max(0, Math.min(80, m || 0)) / 100; }
 function p121HRekom_(it, kanal) { // v2026.10.146 (DN-747): = Tabel lengkap (hargaRekomendasiChannel)
   if (!(Number(it.hpp) > 0)) return 0;
+  if (kanal.k === 'offline') return p132OfflineRekom_(it.hpp); // v2026.10.153: margin 20% + kemas Rp 5.000 + promosi 10%
   const r = hargaRekomendasiChannel(kanal.k, Number(it.hpp), Math.round(p121HMargin_(it) * 10000) / 100);
   return r.status === 'ok' ? r.harga : 0;
 }
-function p121HBatasAman_(it, kanal) { if (!(Number(it.hpp) > 0)) return 0; const r = hargaRekomendasiChannel(kanal.k, Number(it.hpp), 0); return r.status === 'ok' ? r.hargaRumus || r.harga : 0; }
+function p121HBatasAman_(it, kanal) { if (!(Number(it.hpp) > 0)) return 0; if (kanal.k === 'offline') return p132OfflineRekom_(it.hpp, 0); const r = hargaRekomendasiChannel(kanal.k, Number(it.hpp), 0); return r.status === 'ok' ? r.hargaRumus || r.harga : 0; }
 function p121HDraftSimpan_() { p121LsTulis('p121_harga_draft', p121HState_().draft); }
 function p121HLabaHtml_(x) {
   if (!x) return '<span class="p121h-kosong">-</span>';
@@ -102957,10 +102964,10 @@ function p121HLabaHtml_(x) {
 function p121HTampil_() {
   const S = p121HState_(), q = S.q.toLowerCase().trim();
   return (katalogHargaCache || []).filter(it => {
-    if (q && !(String(it.sku).toLowerCase().includes(q) || String(it.nama || '').toLowerCase().includes(q))) return false;
+    if (q && !(String(it.sku).toLowerCase().includes(q) || String(it.nama || '').toLowerCase().includes(q) || p132Peta_(q).has(String(it.sku)))) return false; // v2026.10.153 (DN-261204-100253-852): + SKU Mapping (SKU marketplace / supplier)
     if (S.saring === 'draft') return !!S.draft[it.sku];
-    if (S.saring === 'rugi') return P121H_KANAL.some(kn => { const lv = p121HLive_(it.sku, kn), x = lv && p121HLaba_(lv.tayang, it.hpp, kn); return x && x.margin < p121HMargin_(it) * 0.5; });
-    if (S.saring === 'belum') return P121H_KANAL.every(kn => !p121HLive_(it.sku, kn));
+    if (S.saring === 'rugi') return P121H_KANAL.filter(kn => kn.pf.length).some(kn => { const lv = p121HLive_(it.sku, kn), x = lv && p121HLaba_(lv.tayang, it.hpp, kn); return x && x.margin < p121HMargin_(it) * 0.5; });
+    if (S.saring === 'belum') return P121H_KANAL.filter(kn => kn.pf.length).every(kn => !p121HLive_(it.sku, kn)); // v2026.10.153: kolom Offline bukan listing marketplace
     return true;
   });
 }
@@ -102976,13 +102983,13 @@ function p121HRender() {
       const lv = p121HLive_(sku, kn), erp = Number(it[kn.field]) || 0, baru = d[kn.k], ai = S.ai[sku + '|' + kn.k];
       const xLive = lv ? p121HLaba_(lv.tayang, it.hpp, kn) : null, xBaru = baru ? p121HLaba_(baru, it.hpp, kn) : null;
       return `<td class="kn"><div class="p121h-kanal">
-          <span class="lbl">Terpasang</span><span>${lv ? `<span class="live">${p121Rp(lv.tayang)}</span>${lv.list > lv.tayang ? `<s>${p121Rp(lv.list)}</s>` : ''}${lv.promo ? ' <small title="Ada promo aktif di marketplace">🏷</small>' : ''}${lv.n > 1 ? ` <small>${lv.n} listing</small>` : ''}` : '<span class="p121h-kosong">belum terbaca</span>'}</span>
+          <span class="lbl">${kn.k === 'offline' ? 'Tersimpan' : 'Terpasang'}</span><span>${lv ? `<span class="live">${p121Rp(lv.tayang)}</span>${lv.list > lv.tayang ? `<s>${p121Rp(lv.list)}</s>` : ''}${lv.promo ? ' <small title="Ada promo aktif di marketplace">🏷</small>' : ''}${lv.n > 1 ? ` <small>${lv.n} listing</small>` : ''}` : '<span class="p121h-kosong">belum terbaca</span>'}</span>
           <span class="lbl">Laba</span><span>${p121HLabaHtml_(xLive)}</span>
           ${erp && (!lv || Math.abs(erp - lv.tayang) > 1) ? `<span class="lbl">ERP</span><span><small>${p121Rp(erp)}</small></span>` : ''}
         </div>
-        <div class="p121h-baru"><input inputmode="numeric" placeholder="harga baru" class="${baru ? 'ubah' : ''}" value="${baru ? Number(baru).toLocaleString('id-ID') : ''}" data-p121h="${p121E(sku)}|${kn.k}" aria-label="Harga baru ${p121E(kn.label)} ${p121E(sku)}">
+        <div class="p121h-baru"><input inputmode="numeric" placeholder="harga baru" class="${baru ? 'ubah' : ''}" value="${baru ? Math.round(Number(baru)) : ''}" data-p121h="${p121E(sku)}|${kn.k}" aria-label="Harga baru ${p121E(kn.label)} ${p121E(sku)}">
           <button type="button" data-p121h-rek="${p121E(sku)}|${kn.k}" title="Rekomendasi rumus: HPP + ops ÷ (1 − potongan MP − iklan − target margin ${p121Pct(p121HMargin_(it))})">✨ Rekom</button>
-          <button type="button" data-p121h-ai="${p121E(sku)}|${kn.k}" title="Minta saran AI (Pusat AI · harga.saran)">🤖</button></div>
+          ${kn.k === 'offline' ? '' : `<button type="button" data-p121h-ai="${p121E(sku)}|${kn.k}" title="Minta saran AI (Pusat AI · harga.saran)">🤖</button>`}</div>
         ${xBaru ? `<div class="p121h-pratinjau">baru: ${p121HLabaHtml_(xBaru)}</div>` : ''}${ai && ai.alasan ? `<div class="p121h-pratinjau" title="${p121E(ai.risiko || '')}">🤖 ${p121E(ai.alasan)}</div>` : ''}</td>`;
     }).join('');
     const foto = it.foto || it.urlFoto || '';
@@ -103058,7 +103065,8 @@ async function p121HKirim() {
     const p = per[x.sku] || (per[x.sku] = { sku: x.sku });
     let mk = null; try { mk = typeof hargaMarkupGrup === 'function' ? hargaMarkupGrup(x.kn.grup, typeof hargaParamDipakai === 'function' ? hargaParamDipakai() : null) : null; } catch (e) { mk = null; }
     let coret = null; try { coret = typeof hargaHitungHargaCoret === 'function' ? hargaHitungHargaCoret(x.baru, mk) : null; } catch (e) { coret = null; }
-    p[x.kn.field] = x.baru; p[x.kn.coret] = coret && coret >= x.baru ? coret : x.baru; x.coret = p[x.kn.coret];
+    p[x.kn.field] = x.baru; if (!x.kn.coret) { x.coret = x.baru; return; } // v2026.10.153: Offline tanpa harga coret
+    p[x.kn.coret] = coret && coret >= x.baru ? coret : x.baru; x.coret = p[x.kn.coret];
   });
   st.textContent = 'Menyimpan harga ke Produk Master…';
   try {
@@ -106672,6 +106680,87 @@ function p130SrRender_() {
 function p131EmailLayar_(v) { let s = String(v || ''); try { s = s.normalize('NFKC'); } catch (e) { } return s.trim().toLowerCase().slice(0, 300); }
 </script>
 <!-- ===== PAKET 131 SELESAI ===== -->
+<!-- ===== PAKET 132 (v2026.10.153) ===== -->
+<style id="p132-css">
+.p132-inv .pm-doc-thumb { width: 100%; max-width: none; height: auto; padding: 0; overflow: visible; }
+.p132-inv-frame { width: 100%; min-height: 360px; border: 1px solid #e5e7eb; border-radius: 10px; background: #fff; display: block; }
+#invoice-print-section.p132-inv { flex-direction: column; align-items: stretch; }
+#invoice-print-section.p132-inv .pm-doc-aksi { flex-direction: row; }
+#invoice-print-section.p132-inv .pm-doc-btn:not(:first-child) { display: none; } /* Simpan & Copy ada di toolbar invoice (Salin) */
+</style>
+<script>
+/* ####################################################################################
+   PAKET 132 (v2026.10.153) - 5 Des 2026 · perubahan perilaku di tempat bertanda "v2026.10.153"; blok ini hanya fungsi baru (tanpa pembungkus).
+   #################################################################################### */
+
+/* ---------- DN-689: HP > Invoice & Label - pratinjau nota lama diganti invoice yang SAMA PERSIS dengan Cetak Invoice web ----------
+   Dokumen web (p119InvoiceHtml_ + toolbar kertas A4 / A6 / struk + Salin) ditulis ke iframe di layar HP; Cetak = p119CetakDok('invoice'). */
+function p132InvoiceHp_() {
+  const sec = el('invoice-print-section'), thumb = el('pm-doc-thumb-invoice');
+  if (!sec || !thumb || sec.style.display === 'none' || typeof p119OrderAktif_ !== 'function') return;
+  const o = p119OrderAktif_(); if (!o || !(o.items || []).length) return;
+  const d = p119DataDariOrder_(o);
+  thumb.innerHTML = '<iframe class="p132-inv-frame" title="Invoice ' + p119E(d.no) + '"></iframe>';
+  const f = thumb.querySelector('iframe');
+  p119BukaCetak_('Invoice ' + d.no, p119InvoiceHtml_(d), f.contentWindow, p120InvTeks_(d), typeof p121StrukHtml_ === 'function' ? p121StrukHtml_(d) : '');
+  try { f.contentWindow.P120_OTOMATIS = false; } catch (e) { } // pratinjau di layar: kertas terakhir dipakai, tapi TIDAK langsung mencetak
+  sec.classList.add('p132-inv');
+  // layar HP sempit: dokumen A4 / A6 diperkecil agar muat selebar layar (hanya tampilan; hasil cetak tetap ukuran asli)
+  const sesuai = () => {
+    try {
+      const doc = f.contentDocument, b = doc && doc.body; if (!b) return;
+      if (!doc.getElementById('p132-z')) { const st = doc.createElement('style'); st.id = 'p132-z'; st.textContent = '@media screen{.p121-inv-set,.p121-struk-set{zoom:var(--p132z,1)}}'; doc.head.appendChild(st); doc.addEventListener('click', () => setTimeout(sesuai, 300)); }
+      b.style.setProperty('--p132z', 1);
+      const lebar = Math.max(...['.p121-inv-set', '.p121-struk-set'].map(q => (doc.querySelector(q) || {}).scrollWidth || 0));
+      const z = lebar > f.clientWidth ? Math.max(0.3, (f.clientWidth - 4) / lebar) : 1;
+      b.style.setProperty('--p132z', z.toFixed(3));
+      f.style.height = Math.min(1600, Math.max(360, b.scrollHeight + 8)) + 'px';
+    } catch (e) { }
+  };
+  setTimeout(sesuai, 120); setTimeout(sesuai, 700); setTimeout(sesuai, 1600);
+}
+
+/* ---------- DN-852: Katalog > Harga > Kelola Harga - cari lewat SKU Mapping (SKU marketplace / SKU supplier) ---------- */
+let P132_PETA_MUAT = null;
+function p132Peta_(q) {
+  const hasil = new Set(); if (!q) return hasil;
+  const cocok = v => String(v || '').toLowerCase().includes(q);
+  try { Object.keys(katalogSkuMarketplaceMap || {}).forEach(g => { if ((katalogSkuMarketplaceMap[g] || []).some(m => cocok(m.skuMarketplace))) hasil.add(g); }); } catch (e) { }
+  try { Object.keys(katalogSkuTerhubungMap || {}).forEach(g => { if ((katalogSkuTerhubungMap[g] || []).some(cocok)) hasil.add(g); }); } catch (e) { }
+  try { Object.keys((typeof hargaLiveMap !== 'undefined' && hargaLiveMap) || {}).forEach(g => { if ((hargaLiveMap[g] || []).some(r => cocok(r.skuMarketplace) || cocok(r.sku) || cocok(r.modelSku))) hasil.add(g); }); } catch (e) { }
+  if (!P132_PETA_MUAT && !Object.keys(katalogSkuMarketplaceMap || {}).length) P132_PETA_MUAT = p132PetaMuat_();
+  return hasil;
+}
+async function p132PetaMuat_() { // peta SKU Mapping dimuat sekali bila halaman Harga dibuka tanpa melewati Katalog Produk
+  try {
+    const [m, t] = await Promise.all([postJson({ aksi: 'lihat_sku_marketplace_terhubung', email: currentUserEmail() }), postJson({ aksi: 'lihat_sku_supplier_terhubung', email: currentUserEmail() })]);
+    if (m && m.success && !Object.keys(katalogSkuMarketplaceMap || {}).length) {
+      const pm = {}; (m.daftar || []).forEach(d => { const g = String(d.skuJual || '').trim(); if (!g) return; (pm[g] = pm[g] || []); String(d.skuMarketplace == null ? '' : d.skuMarketplace).split(/[\s,;]+/).filter(Boolean).forEach(k => pm[g].push({ skuMarketplace: k, platform: d.platform })); });
+      katalogSkuMarketplaceMap = pm;
+    }
+    if (t && t.success && !Object.keys(katalogSkuTerhubungMap || {}).length) {
+      const pt = {}; (t.daftar || []).forEach(d => { const g = String(d.skuJual || '').trim(); if (!g) return; (pt[g] = pt[g] || []); String(d.skuSupplier || '').split(/[\s,]+/).filter(Boolean).forEach(k => pt[g].push(k)); });
+      katalogSkuTerhubungMap = pt;
+    }
+    try { if (p121HState_().q && el('p121-harga')) p121HRender(); } catch (e) { }
+  } catch (e) { P132_PETA_MUAT = null; }
+}
+
+/* ---------- DN-415: Katalog > Harga - Harga Default pesanan OFFLINE ----------
+   Rumus: margin 20% + biaya pengemasan Rp 5.000/pesanan + biaya promosi 10% (persen dari harga jual):
+   harga = (Harga Modal + 5.000) ÷ (1 − 20% − 10%), dibulatkan ke atas ke Rp 100. Disimpan ke Produk Master (hargaDefault). */
+const P132_OFFLINE = { margin: 0.20, kemas: 5000, promo: 0.10 };
+function p132OfflineRekom_(hpp, margin) {
+  const m = margin === undefined ? P132_OFFLINE.margin : margin, h = Number(hpp) || 0; if (!(h > 0)) return 0;
+  return Math.ceil(((h + P132_OFFLINE.kemas) / (1 - m - P132_OFFLINE.promo)) / 100) * 100;
+}
+function p132OfflineLaba_(harga, hpp) {
+  const H = Number(harga) || 0; if (!(H > 0)) return null;
+  const promo = H * P132_OFFLINE.promo, laba = H - (Number(hpp) || 0) - P132_OFFLINE.kemas - promo;
+  return { laba: Math.round(laba), margin: laba / H, fee: { pct: P132_OFFLINE.promo, sumber: 'offline: promosi 10% + kemas Rp 5.000' }, offline: true };
+}
+</script>
+<!-- ===== PAKET 132 SELESAI ===== -->
 
 
 </body>
