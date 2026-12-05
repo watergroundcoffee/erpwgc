@@ -4,7 +4,7 @@
    - Ikon, manifest, font & pustaka CDN: simpanan dulu, diperbarui di latar (stale-while-revalidate).
    - TIDAK PERNAH menyimpan panggilan API / data (POST, Supabase Functions & Storage) - data offline diurus aplikasi
      (simpanan lokal per layar + antrean kirim). */
-var VERSI_SW = 'omniai-v2026.10.154';
+var VERSI_SW = 'omniai-v2026.10.155';
 var HALAMAN = VERSI_SW + '-halaman', ASET = VERSI_SW + '-aset';
 var PRA = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png',
   './owner.html', './warehouse.html', './manifest-owner.json', './manifest-warehouse.json']; // v2026.10.149 (DN-743): 2 aplikasi HP ikut tersimpan

@@ -104,7 +104,7 @@ if(Array.isArray(d.pilihToko)&&d.pilihToko.length&&typeof window.p133PilihToko==
 (function () {
   'use strict';
   if (window.omxAnalitik) return;
-  var VERSI = 'v2026.10.154';
+  var VERSI = 'v2026.10.155';
   var URL_CADANGAN = 'https://cjqkllvcagrokswcesyp.supabase.co/functions/v1/goodang';
   // v2026.10.110 (Paket 90): dikirim tiap 20 menit / 200 catatan (dulu 5 menit / 50) - catatan tetap aman di IndexedDB, hemat panggilan server
   var KIRIM_TIAP_MS = 20 * 60000, KIRIM_TIAP_JUMLAH = 200, MAKS_ANTRE = 20000, SESI_DIAM_MS = 30 * 60000;
@@ -9901,6 +9901,7 @@ body > .log-tindakan { bottom: calc(14px + env(safe-area-inset-bottom, 0px)); ri
           <a href="#pesanan/semua" class="web-nav-item" data-tab="pesanan" onclick="toggleNavGroup(this); wpBukaSubMenu('semua')">Penjualan</a>
           <div class="web-submenu-wrap">
             <a href="#pesanan/semua" class="web-nav-item web-nav-sub" data-wpsub="semua" onclick="wpBukaSubMenu('semua')">Transaksi Penjualan</a>
+            <a href="#pesanan/kontak" class="web-nav-item web-nav-sub" data-wpsub="kontak" onclick="wpBukaSubMenu('kontak')">Kontak Pelanggan</a><!-- v2026.10.155 (DN-261205-125033-518) -->
             <a href="#pesanan/dashboard" class="web-nav-item web-nav-sub p117-nav-sembunyi" data-wpsub="dashboard" onclick="wpBukaSubMenu('dashboard')">Laporan</a>
           </div>
         </div>
@@ -10222,12 +10223,12 @@ body > .log-tindakan { bottom: calc(14px + env(safe-area-inset-bottom, 0px)); ri
             <div class="app-header-submenu">Transaksi Penjualan</div>
           </div>
 
-          <div class="web-toolbar-row" style="border-bottom:1px solid var(--web-border); margin-bottom:16px; padding-bottom:0;">
+          <div class="web-toolbar-row" id="wp-gabsub-bar" style="border-bottom:1px solid var(--web-border); margin-bottom:16px; padding-bottom:0;">
             <!-- Pantauan disembunyikan (tidak dipakai lagi) - elemennya tetap ada supaya JS lama aman -->
             <button class="web-nav-sub-tab" id="wp-gabsub-pantauan" onclick="wpGabunganSubTab('pantauan')" style="display:none;">Pantauan</button>
             <button class="web-nav-sub-tab active" id="wp-gabsub-pesanan" role="tab" aria-selected="true" onclick="wpGabunganSubTab('pesanan')">Daftar Pesanan</button>
             <button class="web-nav-sub-tab" id="wp-gabsub-retur" role="tab" aria-selected="false" onclick="wpGabunganSubTab('retur')">Komplain / Retur</button>
-            <button class="web-nav-sub-tab" id="wp-gabsub-pelanggan" role="tab" aria-selected="false" onclick="wpGabunganSubTab('pelanggan')">Kelola Pelanggan</button>
+            <button class="web-nav-sub-tab" id="wp-gabsub-pelanggan" role="tab" aria-selected="false" onclick="wpGabunganSubTab('pelanggan')">Kontak Pelanggan</button>
             <button class="web-nav-sub-tab" id="wp-gabsub-manual" role="tab" aria-selected="false" onclick="wpGabunganSubTab('manual')" style="display:none;">Manual Order</button>
           </div>
 
@@ -17124,7 +17125,7 @@ function wpBukaSubMenu(sub) {
   if (sub === 'dashboard') sub = 'semua'; // v2026.10.138 (DN-542): submenu Laporan Penjualan dihapus dari navigasi
   // "Kontak Pelanggan" & "Retur" sekarang tab di dalam Transaksi Penjualan - link/hash lama tetap berfungsi
   const subTabGab = sub === 'kontak' ? 'pelanggan' : (sub === 'retur' ? 'retur' : (sub === 'semua' ? 'pesanan' : null));
-  const subNav = subTabGab ? 'semua' : sub;
+  const subNav = sub === 'kontak' ? 'kontak' : (subTabGab ? 'semua' : sub); // v2026.10.155 (DN-518): Kontak Pelanggan = submenu sendiri
   simpanLokasiTerakhir('pesanan', sub);
   gantiTabWeb('pesanan');
   document.querySelectorAll('.web-nav-sub[data-wpsub]').forEach(btn => btn.classList.toggle('active', btn.dataset.wpsub === subNav));
@@ -17281,6 +17282,10 @@ function wpGabunganSubTab(sub) {
   // Tab "Manual Order" sudah digabung ke Daftar Pesanan -> buka Daftar Pesanan dengan kapsul Manual Order
   if (sub === 'manual') { sub = 'pesanan'; wpGabKanalAktif = 'manual'; }
   wpGabSubAktif = sub;
+  try { // v2026.10.155 (DN-518): Kontak Pelanggan tampil sebagai halaman submenu sendiri (bilah tab disembunyikan)
+    const bar = el('wp-gabsub-bar'); if (bar) bar.classList.toggle('p134-kontak', sub === 'pelanggan');
+    document.querySelectorAll('.web-nav-sub[data-wpsub="semua"], .web-nav-sub[data-wpsub="kontak"]').forEach(b => b.classList.toggle('active', b.dataset.wpsub === (sub === 'pelanggan' ? 'kontak' : 'semua')));
+  } catch (e134) { }
   ['pantauan', 'pesanan', 'retur', 'pelanggan', 'manual'].forEach(s => {
     const b = el('wp-gabsub-' + s), v = el('wp-gabsub-view-' + s);
     if (b) { b.classList.toggle('active', s === sub); b.setAttribute('aria-selected', s === sub ? 'true' : 'false'); }
@@ -26247,6 +26252,7 @@ async function kstFetchAll() {
       el('kst-pending-empty').style.display = 'none';
       const wrap = el('kst-pending-list');
       wrap.innerHTML = '';
+      wrap.insertAdjacentHTML('beforeend', `<div class="p134-bersih"><button type="button" class="web-btn-secondary" onclick="p134BersihkanMenunggu(${dataPermintaan.daftar.length})">Tolak semua yang menunggu (${dataPermintaan.daftar.length})</button></div>`); // v2026.10.155 (DN-261205-152701-604)
       dataPermintaan.daftar.forEach(req => {
         const card = document.createElement('div');
         card.className = 'web-panel';
@@ -27219,6 +27225,7 @@ function fin2RenderRingkasan(L) {
       baris('= Laba bersih', lr.labaBersih, lr.labaBersih >= 0 ? 'hijau' : 'merah', true)
     : '<div class="fin2-kosong">Belum ada transaksi di periode ini.</div>';
   if (A120) { const t = A120.total || {}; el('fin2-alur').innerHTML = baris('Omzet', t.omzet, '') + baris('− Modal barang (HPP)', -t.hpp, 'kurang') + baris('− Biaya marketplace', -(t.biayaMp !== undefined ? t.biayaMp : t.potongan), 'kurang') + (t.biayaMp !== undefined && Math.round(t.potongan - t.biayaMp) ? baris((t.potongan - t.biayaMp) > 0 ? '− Diskon / ongkir (total pesanan vs harga produk)' : '+ Subsidi platform', -(t.potongan - t.biayaMp), 'kurang') : '') + baris('− Biaya operasional', -t.ops, 'merah') + (t.iklan ? baris('− Biaya iklan', -t.iklan, 'merah') : '') + baris('= Laba bersih', t.laba, t.laba >= 0 ? 'hijau' : 'merah', true); } // v2026.10.141
+  if (A120 && A120.total && A120.total.pastiPesanan !== undefined) { const t = A120.total; el('fin2-alur').innerHTML = baris('Omzet berangka pasti (' + t.pastiPesanan + ' pesanan)', t.pastiOmzet, '') + baris('− Modal barang (HPP)', -t.pastiHpp, 'kurang') + baris('− Biaya marketplace (pasti)', -(t.pastiOmzet - t.pastiCair), 'kurang') + baris('− Biaya operasional (tercatat)', -(t.ops || 0), 'kurang') + (t.iklan ? baris('− Biaya iklan (tercatat)', -t.iklan, 'kurang') : '') + baris('= Laba (angka pasti)', t.pastiLaba, t.pastiLaba >= 0 ? 'hijau' : 'merah', true) + (t.belumPastiPesanan ? '<div class="fin2-kosong" style="text-align:left;padding:8px 0 0">' + t.belumPastiPesanan.toLocaleString('id-ID') + ' pesanan (' + fin2Rp(t.belumPastiOmzet) + ') menunggu dana pasti dari marketplace - belum dihitung.</div>' : ''); } // v2026.10.155 (DN-542)
 
   // Omzet per channel
   const kanal = lr.pendapatan || [];
@@ -54796,6 +54803,7 @@ var LAMP_ZOOM_BL = '#lampiran-modal, .rt2-lightbox, .rt2-thumb, .tp-foto-box, .b
 function lampiranGambarBolehZoom(img) {
   if (!img || !img.currentSrc && !img.src) return false;
   if (img.closest(LAMP_ZOOM_BL)) return false;
+  if (img.hasAttribute('data-p134-foto')) return false; // v2026.10.155 (DN-261205-102937-636): Kelola Harga - klik foto tidak memperbesar (pratinjau 2x saat kursor diam)
   if (/(omni-logo-mp|doc-logo|kurir-logo|tabel-thumb|tabel-img-zoom|harga-thumb)/.test(String(img.className || ''))) return false;
   if (img.closest(LAMP_ZOOM_WL)) return true;
   var r = img.getBoundingClientRect();
@@ -75026,6 +75034,9 @@ postJson = function (body) {
     P59Antre.set(kunci, { janji, jalan: () => lepas(p59PostAsli_.apply(self, args)) });
     return janji;
   }
+  // v2026.10.155 (DN-261205-152701-604): hasil baca yang digabung (3 detik) dibuang begitu ada aksi tulis - dulu daftar
+  // "menunggu persetujuan" yang dibaca ulang tepat setelah setujui / tolak memakai hasil lama, sehingga kartunya nyangkut
+  if (aksi && !/^(lihat_|p4|p5|cek_|ringkasan|analitik_|ping$|hitung_)/.test(aksi)) P59Jalan.clear();
   if (kunci && P59Jalan.has(kunci)) return P59Jalan.get(kunci);
   const j = p59PostAsli_.apply(self, args);
   if (kunci && /^(lihat_|p4|p5|cek_|ringkasan)/.test(aksi)) { P59Jalan.set(kunci, j); const hapus = () => setTimeout(() => P59Jalan.delete(kunci), 3000); Promise.resolve(j).then(hapus, hapus); }
@@ -102040,6 +102051,12 @@ function p120IsiKpi_(A) {
   el('fin2-kpi-biaya-sub').textContent = (t.opsSumber === 'aktual' ? 'tercatat di Finance periode ini' : 'perkiraan') + ' · iklan ' + fin2Rp(t.iklan) + (n ? ' · ' + fin2Rp(t.ops / n) + '/pesanan' + (pcs150 > 1.05 ? ' (≈ ' + fin2Rp(t.ops / n / pcs150) + '/pcs di Kalkulator)' : '') : '');
   const lb = el('fin2-kpi-laba'); lb.textContent = fin2Rp(t.laba); lb.classList.toggle('plus', t.laba > 0); lb.classList.toggle('minus', t.laba < 0);
   el('fin2-kpi-laba-sub').textContent = (t.omzet ? 'Margin ' + fin2Persen(t.laba / t.omzet) + ' · ' : '') + 'jumlah ' + n.toLocaleString('id-ID') + ' kartu laba';
+  if (t.pastiPesanan !== undefined) { // v2026.10.155 (DN-261205-125237-542): potongan & laba = ANGKA PASTI (dana API marketplace & pesanan manual), tanpa prediksi
+    el('fin2-kpi-potongan').textContent = fin2Rp(t.pastiBiayaMp);
+    el('fin2-kpi-potongan-sub').textContent = 'Angka pasti dari API & dana cair' + (t.pastiDasarMp ? ' · ' + fin2Persen(t.pastiBiayaMp / t.pastiDasarMp) + ' dari harga setelah diskon' : '') + (t.belumPastiPesanan ? ' · ' + t.belumPastiPesanan.toLocaleString('id-ID') + ' pesanan menunggu angka pasti (' + fin2Rp(t.belumPastiOmzet) + ')' : '');
+    lb.textContent = fin2Rp(t.pastiLaba); lb.classList.toggle('plus', t.pastiLaba > 0); lb.classList.toggle('minus', t.pastiLaba < 0);
+    el('fin2-kpi-laba-sub').textContent = (t.pastiOmzet ? 'Margin ' + fin2Persen(t.pastiLaba / t.pastiOmzet) + ' · ' : '') + 'dari ' + t.pastiPesanan.toLocaleString('id-ID') + ' pesanan berangka pasti';
+  }
   ['fin2-kpi-biaya', 'fin2-kpi-laba'].forEach(id => { const k = el(id) && el(id).closest('.fin2-kpi'); if (k) { k.classList.remove('p74-prediksi'); k.removeAttribute('title'); } });
   const grid = document.querySelector('#fin-view-ringkasan .fin2-kpi-grid');
   if (grid) {
@@ -102053,8 +102070,8 @@ function p120BarisKanal_(A) {
   const R = Object.values(A.rasio || {});
   // v2026.10.147 (DN-261130-222212-798): potongan & laba per baris = mode kartu atas (Prediksi / Dana cair: Total Biaya Marketplace) -> jumlah baris = kartu, 100%
   const t = A.total || {}, pred = t.potPrediksi !== undefined && (typeof p122KpiMode_ !== 'function' || p122KpiMode_() !== 'aktual');
-  const pot = x => pred ? (x.potPrediksi !== undefined ? x.potPrediksi : x.potongan) : (x.biayaMp !== undefined && t.biayaMp !== undefined ? x.biayaMp : x.potongan);
-  const lab = x => pred ? (x.labaPrediksi !== undefined ? x.labaPrediksi : x.laba) : x.laba;
+  const pot = x => x.pastiBiayaMp !== undefined ? x.pastiBiayaMp : pred ? (x.potPrediksi !== undefined ? x.potPrediksi : x.potongan) : (x.biayaMp !== undefined && t.biayaMp !== undefined ? x.biayaMp : x.potongan); // v2026.10.155 (DN-542): angka pasti
+  const lab = x => x.pastiLaba !== undefined ? x.pastiLaba : pred ? (x.labaPrediksi !== undefined ? x.labaPrediksi : x.laba) : x.laba;
   return { rows: (A.baris || []).map(x => ({ kanal: x.kanal, toko: x.toko === 'Conner' ? 'cnr' : 'wgc', tokoAsli: x.toko, pesanan: x.pesanan, omzet: x.omzet, hpp: x.hpp, potongan: pot(x), ops: x.ops, iklan: x.iklan, laba: lab(x) })),
     prediksi: R.some(r => r.prediksi), ops: (A.total || {}).ops || 0, iklan: (A.total || {}).iklan || 0, p120: true };
 }
@@ -102980,13 +102997,13 @@ function p121HLabaHtml_(x) {
 }
 function p121HTampil_() {
   const S = p121HState_(), q = S.q.toLowerCase().trim();
-  return (katalogHargaCache || []).filter(it => {
+  return p134Urut_((katalogHargaCache || []).filter(it => {
     if (q && !(String(it.sku).toLowerCase().includes(q) || String(it.nama || '').toLowerCase().includes(q) || p132Peta_(q).has(String(it.sku)))) return false; // v2026.10.153 (DN-261204-100253-852): + SKU Mapping (SKU marketplace / supplier)
     if (S.saring === 'draft') return !!S.draft[it.sku];
     if (S.saring === 'rugi') return P121H_KANAL.filter(kn => kn.pf.length).some(kn => { const lv = p121HLive_(it.sku, kn), x = lv && p121HLaba_(lv.tayang, it.hpp, kn); return x && x.margin < p121HMargin_(it) * 0.5; });
     if (S.saring === 'belum') return P121H_KANAL.filter(kn => kn.pf.length).every(kn => !p121HLive_(it.sku, kn)); // v2026.10.153: kolom Offline bukan listing marketplace
     return true;
-  });
+  }), S.urut); // v2026.10.155 (DN-261205-102551-554): urutan terlaris / termahal / termurah
 }
 function p121HRender() {
   const w = el('p121-harga'); if (!w) return;
@@ -103004,17 +103021,17 @@ function p121HRender() {
           <span class="lbl">Laba</span><span>${p121HLabaHtml_(xLive)}</span>
           ${erp && (!lv || Math.abs(erp - lv.tayang) > 1) ? `<span class="lbl">ERP</span><span><small>${p121Rp(erp)}</small></span>` : ''}
         </div>
-        <div class="p121h-baru"><input inputmode="numeric" placeholder="harga baru" class="${baru ? 'ubah' : ''}" value="${baru ? Math.round(Number(baru)) : ''}" data-p121h="${p121E(sku)}|${kn.k}" aria-label="Harga baru ${p121E(kn.label)} ${p121E(sku)}">
+        <div class="p121h-baru"><input inputmode="numeric" placeholder="harga baru" class="${baru ? 'ubah' : ''}" value="${baru ? p134Fmt_(baru) : ''}" data-p121h="${p121E(sku)}|${kn.k}" aria-label="Harga baru ${p121E(kn.label)} ${p121E(sku)}">
           <button type="button" data-p121h-rek="${p121E(sku)}|${kn.k}" title="Rekomendasi rumus: HPP + ops ÷ (1 − potongan MP − iklan − target margin ${p121Pct(p121HMargin_(it))})">✨ Rekom</button>
           ${kn.k === 'offline' ? '' : `<button type="button" data-p121h-ai="${p121E(sku)}|${kn.k}" title="Minta saran AI (Pusat AI · harga.saran)">🤖</button>`}</div>
         ${xBaru ? `<div class="p121h-pratinjau">baru: ${p121HLabaHtml_(xBaru)}</div>` : ''}${ai && ai.alasan ? `<div class="p121h-pratinjau" title="${p121E(ai.risiko || '')}">🤖 ${p121E(ai.alasan)}</div>` : ''}</td>`;
     }).join('');
     const foto = it.foto || it.urlFoto || '';
-    return `<tr class="${S.draft[sku] ? 'draft' : ''}"><td><div class="prd">${foto ? `<img src="${p121E(typeof p43Thumb === 'function' ? p43Thumb(foto, 120) : foto)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}<div><b>${p121E(it.nama || sku)}</b><small>${p121E(sku)}</small></div></div></td>
+    return `<tr class="${S.draft[sku] ? 'draft' : ''}"><td><div class="prd">${foto ? `<img src="${p121E(typeof p43Thumb === 'function' ? p43Thumb(foto, 200) : foto)}" data-p134-foto="${p121E(foto)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}<div><b>${p121E(it.nama || sku)}</b><small>${p121E(sku)}</small></div></div></td>
       <td class="n p125-hpp">${typeof p125HppSel_ === 'function' ? p125HppSel_(it) : (Number(it.hpp) > 0 ? p121Rp(it.hpp) : '<span class="p121h-laba rugi">HPP kosong</span>')}<div class="p121h-kosong">target ${p121Pct(p121HMargin_(it))}</div></td>${sel}</tr>`; // v2026.10.146 (DN-771)
   }).join('');
   w.innerHTML = `${typeof p125HInfo_ === 'function' ? p125HInfo_(fS, fT, b, waktuLive) : `<div class="p121h-info">Potongan marketplace dipakai: <b>Shopee ${p121Pct(fS.pct)}</b> (${p121E(fS.sumber)}) · <b>TikTok/Tokopedia ${p121Pct(fT.pct)}</b> (${p121E(fT.sumber)})</div>`}
-    <div class="p121h-alat"><input type="search" id="p121h-cari" placeholder="Cari SKU / nama produk…" value="${p121E(S.q)}">
+    <div class="p121h-alat"><input type="search" id="p121h-cari" placeholder="Cari SKU / nama produk…" value="${p121E(S.q)}">${p134UrutHtml_(S.urut)}
       ${[['', 'Semua'], ['rugi', '⚠ Laba di bawah target'], ['belum', 'Belum terbaca di MP'], ['draft', '✎ Ada draft']].map(([k, l]) => `<button type="button" class="kap ${S.saring === k ? 'on' : ''}" data-p121h-saring="${k}">${l}</button>`).join('')}
       <button type="button" class="kap" onclick="p121HSegarkanLive(this)" title="Baca ulang harga terpasang dari API marketplace">☁ Baca harga terpasang</button></div>
     <div style="overflow:auto"><table class="p121h-tab"><thead><tr><th>Produk</th><th class="n">HPP</th>${P121H_KANAL.map(k => `<th>${p121E(k.label)}</th>`).join('')}</tr></thead><tbody>${baris || '<tr><td colspan="4" class="p121h-kosong">Tidak ada produk.</td></tr>'}</tbody></table></div>
@@ -103605,7 +103622,7 @@ async function p122Jelaskan() {
 }
 
 /* ================= DN-445 / DN-368: Dashboard - potongan & laba PREDIKSI (bawaan) ================= */
-function p122KpiMode_() { return 'prediksi'; } // v2026.10.150 (DN-261203-194628-678): Dashboard Ringkasan cukup tampilan Prediksi (perkiraan keuntungan hari ini)
+function p122KpiMode_() { return 'aktual'; } // v2026.10.155 (DN-261205-125237-542): TANPA prediksi - angka pasti dari API & dana cair (p134). Dulu: // v2026.10.150 (DN-261203-194628-678): Dashboard Ringkasan cukup tampilan Prediksi (perkiraan keuntungan hari ini)
 function p122KpiGanti(m) { P122.kpiMode = m; p122LsTulis('p122_kpi_mode', m); try { fin2RenderRingkasan(fin2.lap); } catch (e) { } }
 if (typeof p120IsiKpi_ === 'function') {
   const asli = p120IsiKpi_;
@@ -105392,7 +105409,7 @@ function p125HppSel_(it) {
   const s = p125E(it.sku), h = Number(it.hpp) || 0;
   return `<div class="p125-hpp-v"><button type="button" class="p125-hpp-angka ${h > 0 ? '' : 'kosong'}" data-p125-hpp="ubah" data-sku="${s}" title="Klik untuk ubah Harga Modal">${h > 0 ? p125Rp(h) : 'Isi Harga Modal'}</button>
     <span class="p125-hpp-alat"><button type="button" class="${it.urlSupplier ? 'ada' : ''}" data-p125-hpp="url" data-sku="${s}" title="${it.urlSupplier ? 'Link supplier tersimpan - cek harga terbaru' : 'Tambah link supplier & cek harga (AI)'}" aria-label="Link supplier">${p125Ic('link', 14)}</button><button type="button" data-p125-hpp="riwayat" data-sku="${s}" title="Riwayat Harga Modal (rata-rata pembelian)" aria-label="Riwayat Harga Modal">${p125Ic('riwayat', 14)}</button></span></div>
-    <div class="p125-hpp-st" data-p125-hpp-st="${s}"></div>`;
+    <div class="p125-hpp-st" data-p125-hpp-st="${s}"></div>${typeof p134HmInfo_ === 'function' ? p134HmInfo_(it) : ''}`;
 }
 function p125HppStatus_(sku, teks, k) { document.querySelectorAll('[data-p125-hpp-st]').forEach(x => { if (x.dataset.p125HppSt === sku) { x.className = 'p125-hpp-st ' + (k || ''); x.textContent = teks || ''; } }); }
 function p125HppSimpan_(sku, nilai) {
@@ -106844,23 +106861,61 @@ function p133Jendela(id, isi, bisaTutup) {
 
 /* ---------- Daftar toko baru ---------- */
 let p133Google_ = null; // { idToken, email } - daftar lewat akun Google (tanpa password)
+let p134Akun_ = null; // v2026.10.155 (DN-261205-152701-604): langkah 1 disimpan LOKAL; dikirim sekali di langkah 2
+function p134Langkah_(n) {
+  return `<div class="p134-langkah">${['Akun', 'Profil toko', 'Sambungkan toko'].map((t, i) => `<span class="${i + 1 < n ? 'sudah' : i + 1 === n ? 'aktif' : ''}"><b>${i + 1}</b>${t}</span>`).join('')}</div>`;
+}
 function p133DaftarBuka(google) {
   p133Google_ = (google && google.idToken) ? google : null;
-  const g = p133Google_;
+  if (p133Google_) { p134Akun_ = { google: p133Google_ }; return p134DaftarProfil_(); }
+  p134Akun_ = null;
   const w = p133Jendela('p133-daftar', `
     <h3>Buka toko baru di goodang</h3>
     <p class="p133-sub">Cukup 2rb per hari · ${p133E(p133Rp(60000))} / bulan · gratis 14 hari pertama</p>
+    ${p134Langkah_(1)}
+    <div id="p134-google" class="p134-google"></div>
+    <div class="p134-atau"><span>atau pakai email</span></div>
+    <form id="p133-form" novalidate onsubmit="return p134DaftarAkun_(event)">
+      <div class="p133-f"><label for="p133-email">Email</label><input id="p133-email" type="email" inputmode="email" autocomplete="username" placeholder="nama@email.com"></div>
+      <div class="p133-f"><label for="p133-pw">Password</label><input id="p133-pw" type="password" autocomplete="new-password" placeholder="Minimal 8 karakter, huruf + angka"></div>
+      <button type="submit" class="p133-btn" id="p133-kirim">Lanjut</button>
+      <p class="p133-pesan" id="p133-pesan" role="status" aria-live="polite"></p>
+    </form>
+    <p class="p133-catatan">Login WhatsApp segera hadir. Akun baru kosong & hanya milikmu. Tanpa kartu kredit.</p>`);
+  try { // tombol Google resmi - hasilnya masuk handleCredentialResponse -> belum punya toko -> p133DaftarBuka({idToken})
+    if (window.google && google.accounts && google.accounts.id && typeof GOOGLE_CLIENT_ID !== 'undefined') {
+      google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: handleCredentialResponse });
+      google.accounts.id.renderButton(w.querySelector('#p134-google'), { theme: 'outline', size: 'large', shape: 'pill', text: 'signup_with', width: 300 });
+    } else { const gb = w.querySelector('#p134-google'); if (gb) gb.remove(); const at = w.querySelector('.p134-atau'); if (at) at.remove(); }
+  } catch (eG) { }
+  setTimeout(() => { const i = w.querySelector('#p133-email'); if (i) i.focus(); }, 30);
+}
+function p134DaftarAkun_(e) {
+  if (e) e.preventDefault();
+  const v = (id) => (document.getElementById(id) || {}).value || '';
+  const pesan = (t) => { const p = document.getElementById('p133-pesan'); if (p) p.textContent = t; };
+  const email = (typeof p131EmailLayar_ === 'function') ? p131EmailLayar_(v('p133-email')) : v('p133-email').trim().toLowerCase();
+  const password = v('p133-pw');
+  if (email.length > 254 || !/^[a-z0-9._%+-]{1,64}@[a-z0-9-]{1,63}(\.[a-z0-9-]{1,63})*\.[a-z]{2,24}$/.test(email)) { pesan('Format email belum benar.'); return false; }
+  if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) { pesan('Password minimal 8 karakter, kombinasi huruf dan angka.'); return false; }
+  p134Akun_ = { email, password };
+  p134DaftarProfil_();
+  return false;
+}
+function p134DaftarProfil_() {
+  const g = p134Akun_ && p134Akun_.google;
+  const w = p133Jendela('p133-daftar', `
+    <h3>Profil toko</h3>
+    <p class="p133-sub">${p133E((g ? g.email : p134Akun_ && p134Akun_.email) || '')}</p>
+    ${p134Langkah_(2)}
     <form id="p133-form" novalidate onsubmit="return p133DaftarKirim(event)">
-      ${g ? `<div class="p133-baris" style="margin-bottom:10px"><span>Akun Google</span><b>${p133E(g.email || '-')}</b></div>` : ''}
       <div class="p133-f"><label for="p133-usaha">Nama usaha / toko</label><input id="p133-usaha" maxlength="60" autocomplete="organization" placeholder="mis. Kopi Senja"></div>
       <div class="p133-f"><label for="p133-nama">Nama kamu</label><input id="p133-nama" maxlength="80" autocomplete="name"></div>
       <div class="p133-f"><label for="p133-wa">No WhatsApp</label><input id="p133-wa" inputmode="tel" maxlength="16" autocomplete="tel" placeholder="08xx"></div>
-      ${g ? '' : `<div class="p133-f"><label for="p133-email">Email</label><input id="p133-email" type="email" inputmode="email" autocomplete="username" placeholder="nama@email.com"></div>
-      <div class="p133-f"><label for="p133-pw">Password</label><input id="p133-pw" type="password" autocomplete="new-password" placeholder="Minimal 8 karakter, huruf + angka"></div>`}
       <button type="submit" class="p133-btn" id="p133-kirim">Buka toko · gratis 14 hari</button>
+      ${g ? '' : `<button type="button" class="p133-btn p133-garis" style="margin-top:8px" onclick="p133DaftarBuka()">Kembali</button>`}
       <p class="p133-pesan" id="p133-pesan" role="status" aria-live="polite"></p>
-    </form>
-    <p class="p133-catatan">Akun baru kosong & hanya milikmu. Tanpa kartu kredit.</p>`);
+    </form>`);
   setTimeout(() => { const i = w.querySelector('#p133-usaha'); if (i) i.focus(); }, 30);
 }
 async function p133DaftarKirim(e) {
@@ -106868,30 +106923,43 @@ async function p133DaftarKirim(e) {
   const v = (id) => (document.getElementById(id) || {}).value || '';
   const pesan = (t, ok) => { const p = document.getElementById('p133-pesan'); if (p) { p.textContent = t; p.style.color = ok ? 'var(--muted, #5A6B70)' : ''; } };
   const namaUsaha = v('p133-usaha').trim(), nama = v('p133-nama').trim(), telepon = v('p133-wa').replace(/\D/g, '');
-  const email = (typeof p131EmailLayar_ === 'function') ? p131EmailLayar_(v('p133-email')) : v('p133-email').trim().toLowerCase();
-  const password = v('p133-pw');
   if (namaUsaha.length < 2) { pesan('Nama usaha wajib diisi.'); return false; }
   if (nama.length < 2) { pesan('Nama kamu wajib diisi.'); return false; }
   if (telepon && telepon.length < 9) { pesan('No WhatsApp belum benar.'); return false; }
-  const g = p133Google_;
-  if (!g) {
-  if (email.length > 254 || !/^[a-z0-9._%+-]{1,64}@[a-z0-9-]{1,63}(\.[a-z0-9-]{1,63})*\.[a-z]{2,24}$/.test(email)) { pesan('Format email belum benar.'); return false; }
-  if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) { pesan('Password minimal 8 karakter, kombinasi huruf dan angka.'); return false; }
-  }
+  const A = p134Akun_ || {}, g = A.google || p133Google_;
+  if (!g && !(A.email && A.password)) { p133DaftarBuka(); return false; }
   const b = document.getElementById('p133-kirim');
   if (b.disabled) return false;
   b.disabled = true; pesan('Menyiapkan toko…', true);
   let d;
-  try { d = await postJson(g ? { aksi: 'saas_daftar', namaUsaha, nama, telepon, idToken: g.idToken, segar: true } : { aksi: 'saas_daftar', namaUsaha, nama, telepon, email, password, segar: true }, 60000); }
+  try { d = await postJson(g ? { aksi: 'saas_daftar', namaUsaha, nama, telepon, idToken: g.idToken, segar: true } : { aksi: 'saas_daftar', namaUsaha, nama, telepon, email: A.email, password: A.password, segar: true }, 60000); }
   catch (err) { d = { success: false, error: 'Gagal terhubung: ' + err.message }; }
   b.disabled = false;
   if (!d || !d.success) { pesan(String((d && d.error) || 'Pendaftaran gagal.')); return false; }
+  p134Akun_ = null; p133Google_ = null; // password tidak disimpan lebih lama dari perlu
   p133Tutup('p133-daftar');
   try { if (d._tenant && window.gdToko) gdToko.simpan(d._tenant); } catch (eT) { }
   await loginSelesai_(d);
   p133SetelahMasuk_();
-  try { omxToast('✓ Toko ' + namaUsaha + ' siap. Hubungkan Shopee / TikTok di Pengaturan › Toko & API.', 'ok'); } catch (eT) { }
+  p134DaftarSambung_(namaUsaha);
   return false;
+}
+function p134DaftarSambung_(namaUsaha) {
+  const w = p133Jendela('p134-sambung', `
+    <h3>Toko ${p133E(namaUsaha || '')} siap</h3>
+    <p class="p133-sub">Sambungkan marketplace supaya pesanan masuk otomatis</p>
+    ${p134Langkah_(3)}
+    <div class="p134-mp">
+      <button type="button" class="p133-btn" onclick="p134Sambung_('shopee')">Sambungkan Shopee</button>
+      <button type="button" class="p133-btn" onclick="p134Sambung_('tiktok')">Sambungkan TikTok Shop / Tokopedia</button>
+      <button type="button" class="p133-btn p133-garis" onclick="p133Tutup('p134-sambung')">Nanti saja</button>
+    </div>
+    <p class="p133-catatan">1 toko = 1 akun Shopee + 1 akun TikTok. Bisa diatur lagi di Pengaturan › Toko & API.</p>`, true);
+  return w;
+}
+function p134Sambung_(platform) {
+  p133Tutup('p134-sambung');
+  if (typeof intOtorisasi === 'function') intOtorisasi({ platform, namaToko: 'toko' });
 }
 
 /* ---------- HP: masuk dengan email (layar login HP hanya punya Google / PIN) ---------- */
@@ -107030,6 +107098,165 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 </script>
 <!-- ===== PAKET 133 SELESAI ===== -->
+<!-- ===================================================================================
+     PAKET 134 (v2026.10.155) - Catatan Developer 5 Des 2026 (bagian 1)
+     DN-582 / DN-905 iPhone: latar, area status & area bawah memakai warna aplikasi; isi tidak terpotong
+     DN-518 Penjualan > Kontak Pelanggan jadi submenu · DN-554 / 569 / 636 / 513 Katalog > Harga > Kelola Harga
+     DN-542 Finance > Dashboard Ringkasan tanpa prediksi · DN-604 daftar 3 langkah, tolak semua akun menunggu
+     =================================================================================== -->
+<style>
+  /* ---------- DN-582 / DN-905: iPhone (Safari 26 mengambil warna <body> untuk area status & toolbar) ---------- */
+  /* sumber sisi putih: html.p117-odoo body:not(.tema-gelap) { background: var(--odx-bg) !important } (tema web) ikut berlaku di HP -> dikalahkan di sini */
+  html.omni-mobile, html.omni-mobile body, html.omni-mobile body:not(.tema-gelap):not(#p134-x) { background-color: #10151b !important; background-image: none !important; }
+  html.omni-mobile body { min-height: 100vh; min-height: 100dvh; }
+  html.omni-mobile #app { min-height: 100vh; min-height: 100dvh; background: #10151b; padding-bottom: var(--p97-sab, 0px); }
+  html.omni-mobile #p97-pelindung { background: #10151b !important; }
+  html.omni-web, html.omni-web body { background-color: #f5f6f8; }
+  html.omni-web #app-web, html.omni-web #screen-login-web { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+  /* ---------- DN-518: Kontak Pelanggan = submenu Penjualan ---------- */
+  #wp-gabsub-pelanggan { display: none !important; }
+  #wp-gabsub-bar.p134-kontak { display: none !important; }
+  /* ---------- DN-542: tanpa prediksi ---------- */
+  .p122-mode { display: none !important; }
+  /* ---------- DN-554: urutan pindah ke Kelola Harga ---------- */
+  #p57-harga-urut { display: none !important; }
+  .p134-urut { height: 34px; border: 1px solid var(--web-border, #dfe3e8); border-radius: 8px; padding: 0 8px; font: inherit; font-size: 13px; background: var(--web-panel, #fff); color: var(--web-text, #1a1d23); }
+  /* ---------- DN-636: foto setinggi baris, pratinjau 2x saat kursor diam 0,5 detik ---------- */
+  .p121h-tab td:has(> .prd) { height: 1px; }
+  .p121h-tab .prd { height: 100%; align-items: stretch; }
+  .p121h-tab .prd img { width: auto; height: 100%; min-height: 48px; max-height: 140px; aspect-ratio: 1 / 1; cursor: default; }
+  #p134-pratinjau { position: fixed; z-index: 10050; pointer-events: none; background: #fff; border: 1px solid var(--web-border, #e5e7eb); border-radius: 10px; box-shadow: 0 12px 32px rgba(15, 23, 42, .22); padding: 4px; display: none; }
+  #p134-pratinjau img { display: block; border-radius: 7px; object-fit: cover; background: #f3f4f6; }
+  /* ---------- DN-513: Harga Modal rata-rata + harga supplier terkini ---------- */
+  .p134-hm { display: grid; grid-template-columns: auto auto; gap: 1px 8px; margin-top: 4px; font-size: 11.5px; color: var(--web-text-dim, #6b7280); justify-content: start; }
+  .p134-hm b { color: var(--web-text, #1a1d23); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .p134-hm .naik { color: #b91c1c; } .p134-hm .turun { color: #166534; }
+  /* ---------- DN-604 ---------- */
+  .p134-bersih { display: flex; justify-content: flex-end; margin: 0 0 10px; }
+  .p134-langkah { display: flex; gap: 6px; margin: 0 0 14px; }
+  .p134-langkah span { flex: 1; display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: #8a979b; border-top: 3px solid #e3e9ea; padding-top: 6px; }
+  .p134-langkah span b { display: inline-flex; width: 18px; height: 18px; border-radius: 50%; align-items: center; justify-content: center; background: #e3e9ea; color: #5a6b70; font-size: 11px; }
+  .p134-langkah span.aktif { color: #13262A; font-weight: 700; border-top-color: var(--brand, #0B5560); }
+  .p134-langkah span.aktif b, .p134-langkah span.sudah b { background: var(--brand, #0B5560); color: #fff; }
+  .p134-langkah span.sudah { border-top-color: var(--brand, #0B5560); }
+  .p134-google { display: flex; justify-content: center; min-height: 44px; }
+  .p134-atau { display: flex; align-items: center; gap: 10px; margin: 12px 0; color: #8a979b; font-size: 12px; }
+  .p134-atau::before, .p134-atau::after { content: ""; flex: 1; height: 1px; background: #e3e9ea; }
+  .p134-mp { display: grid; gap: 8px; }
+</style>
+<script>
+/* ---------- DN-582: warna area status iPhone mengikuti tampilan aktif ---------- */
+function p134WarnaStatus_() {
+  try {
+    const mobile = document.documentElement.classList.contains('omni-mobile');
+    let tc = document.querySelector('meta[name="theme-color"]'); if (!tc) { tc = document.createElement('meta'); tc.name = 'theme-color'; document.head.appendChild(tc); }
+    const w = mobile ? '#10151b' : '#f5f6f8'; if (tc.content !== w) tc.content = w;
+  } catch (e) { }
+}
+p134WarnaStatus_();
+try { new MutationObserver(p134WarnaStatus_).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] }); } catch (e) { }
+
+/* ---------- DN-569: format harga "249,900,-"; saat diketik / disalin = angka murni ---------- */
+function p134Fmt_(v) { const n = Math.round(Number(String(v).replace(/[^\d]/g, '')) || 0); return n ? n.toLocaleString('en-US') + ',-' : ''; }
+document.addEventListener('focusin', e => {
+  const i = e.target.closest && e.target.closest('#p121-harga input[data-p121h]'); if (!i) return;
+  const d = String(i.value).replace(/\D/g, ''); if (i.value !== d) i.value = d;
+  setTimeout(() => { try { i.select(); } catch (e2) { } }, 0);
+});
+document.addEventListener('focusout', e => {
+  const i = e.target.closest && e.target.closest('#p121-harga input[data-p121h]'); if (!i) return;
+  i.value = p134Fmt_(i.value);
+});
+document.addEventListener('copy', e => {
+  const i = e.target.closest && e.target.closest('#p121-harga input[data-p121h]'); if (!i || !e.clipboardData) return;
+  const t = (i.selectionStart !== null && i.selectionEnd > i.selectionStart) ? i.value.slice(i.selectionStart, i.selectionEnd) : i.value;
+  e.clipboardData.setData('text/plain', String(t).replace(/\D/g, '')); e.preventDefault();
+});
+
+/* ---------- DN-554: urutan di Kelola Harga ---------- */
+const P134_URUT = [['', 'Urutan biasa'], ['hari', 'Terlaris hari ini'], ['kemarin', 'Terlaris kemarin'], ['3', 'Terlaris 3 hari'], ['7', 'Terlaris 7 hari'], ['30', 'Terlaris 30 hari'], ['90', 'Terlaris 90 hari'], ['mahal', 'Harga termahal'], ['murah', 'Harga termurah']];
+function p134UrutHtml_(v) {
+  return `<select class="p134-urut" data-p134-urut title="Urutkan produk" aria-label="Urutkan produk">${P134_URUT.map(([k, t]) => `<option value="${k}"${(v || '') === k ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
+}
+function p134HargaAcuan_(it) { return Number(it.hargaDefault) || Number(it.hargaShopee) || Number(it.hargaTiktok) || Number(it.hargaTokopedia) || 0; }
+function p134Urut_(arr, urut) {
+  if (!urut || !Array.isArray(arr)) return arr;
+  const nama = (a, b) => String(a.nama || '').localeCompare(String(b.nama || ''));
+  if (urut === 'mahal' || urut === 'murah') { const k = urut === 'mahal' ? -1 : 1; return arr.slice().sort((a, b) => (k * (p134HargaAcuan_(a) - p134HargaAcuan_(b))) || nama(a, b)); }
+  if (typeof katalogQtyTerjual !== 'function' || typeof katalogTerlarisData === 'undefined' || !katalogTerlarisData) return arr;
+  return arr.slice().sort((a, b) => (katalogQtyTerjual(b.sku, urut) - katalogQtyTerjual(a.sku, urut)) || nama(a, b));
+}
+document.addEventListener('change', async e => {
+  const s = e.target.closest && e.target.closest('select[data-p134-urut]'); if (!s) return;
+  const v = s.value, S = p121HState_();
+  if (v && v !== 'mahal' && v !== 'murah' && typeof p57SiapkanTerlaris_ === 'function') {
+    const o = s.options[s.selectedIndex], t = o.text; o.text = 'Menghitung…'; s.disabled = true;
+    try { await p57SiapkanTerlaris_(); } catch (err) { try { omniNotif('Data terlaris belum bisa dimuat: ' + (err.message || err)); } catch (e2) { } }
+    finally { o.text = t; s.disabled = false; }
+  }
+  S.urut = v; p121HRender();
+});
+
+/* ---------- DN-636: klik foto tidak memperbesar; kursor diam 0,5 detik -> foto 2x lebih besar ---------- */
+let p134PrevT_ = 0, p134XY_ = [0, 0];
+document.addEventListener('mousemove', e => { p134XY_ = [e.clientX, e.clientY]; }, { passive: true });
+function p134PrevTutup_() { clearTimeout(p134PrevT_); const p = document.getElementById('p134-pratinjau'); if (p) p.style.display = 'none'; }
+document.addEventListener('click', e => {
+  const im = e.target.closest && e.target.closest('#p121-harga .prd img'); if (!im) return;
+  e.preventDefault(); e.stopPropagation();
+}, true);
+document.addEventListener('mouseover', e => {
+  const im = e.target.closest && e.target.closest('#p121-harga .prd img[data-p134-foto]'); if (!im) return;
+  clearTimeout(p134PrevT_);
+  p134PrevT_ = setTimeout(() => {
+    // tabel bisa digambar ulang selama 0,5 detik itu -> ambil foto yang benar-benar di bawah kursor sekarang
+    const di = document.elementFromPoint(p134XY_[0], p134XY_[1]), im = di && di.closest && di.closest('#p121-harga .prd img[data-p134-foto]');
+    if (!im) return;
+    let p = document.getElementById('p134-pratinjau');
+    if (!p) { p = document.createElement('div'); p.id = 'p134-pratinjau'; p.innerHTML = '<img alt="">'; document.body.appendChild(p); }
+    const r = im.getBoundingClientRect(), uk = Math.round(Math.max(r.width, r.height) * 2), img = p.firstChild, src = im.dataset.p134Foto;
+    img.style.width = img.style.height = uk + 'px';
+    img.src = typeof p43Thumb === 'function' ? p43Thumb(src, Math.min(600, uk * 2)) : src;
+    let x = r.right + 10, y = r.top + r.height / 2 - uk / 2 - 4;
+    if (x + uk + 10 > innerWidth) x = Math.max(8, r.left - uk - 18);
+    y = Math.max(8, Math.min(y, innerHeight - uk - 16));
+    p.style.left = x + 'px'; p.style.top = y + 'px'; p.style.display = 'block';
+  }, 500);
+});
+document.addEventListener('mouseout', e => { if (e.target.closest && e.target.closest('#p121-harga .prd img')) p134PrevTutup_(); });
+document.addEventListener('scroll', () => { const p = document.getElementById('p134-pratinjau'); if (p) p.style.display = 'none'; }, true); // timer tidak dibatalkan: saat waktunya tiba, foto di bawah kursor dicek ulang
+
+/* ---------- DN-513: Harga Modal = rata-rata toko + harga supplier terkini ---------- */
+let p134HmMinta_ = false;
+function p134HmInfo_(it) {
+  const hm = (typeof P125 !== 'undefined' && P125.hm) || null;
+  if (!hm && !p134HmMinta_ && typeof p125HmStatus_ === 'function') {
+    p134HmMinta_ = true;
+    p125HmStatus_().then(r => { if (r) { try { p121HRender(); } catch (e) { } } }).catch(() => { });
+  }
+  const rp = n => (typeof gdRp === 'function' ? gdRp(n) : 'Rp ' + Math.round(n).toLocaleString('en-US') + ',-');
+  const rata = Number(it.hpp) || 0;
+  const beli = hm && Array.isArray(hm.daftar) ? hm.daftar.find(x => String(x.sku) === String(it.sku) && Number(x.harga) > 0) : null; // daftar sudah urut terbaru dulu
+  const terkini = beli ? Number(beli.harga) : (Number(it.hargaSupplier) || 0);
+  if (!rata && !terkini) return '';
+  const sel = rata && terkini ? terkini - rata : 0;
+  const tgl = beli && beli.t ? new Date(beli.t).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }) : '';
+  return `<div class="p134-hm"><span title="Rata-rata harga modal stok di toko (dipakai untuk laba)">Rata-rata toko</span><b>${rata ? rp(rata) : '-'}</b>
+    <span title="${beli ? 'Harga beli terakhir dari supplier' + (beli.sumber ? ' · ' + p121E(beli.sumber) : '') + (tgl ? ' · ' + tgl : '') : 'Harga beli di Master Produk'}">Supplier terkini</span><b>${terkini ? rp(terkini) : '-'}${Math.abs(sel) >= 1 ? ` <i class="${sel > 0 ? 'naik' : 'turun'}">${sel > 0 ? '▲' : '▼'} ${rp(Math.abs(sel))}</i>` : ''}</b></div>`;
+}
+
+/* ---------- DN-604: tolak semua akun yang menunggu persetujuan ---------- */
+async function p134BersihkanMenunggu(n) {
+  if (!confirm('Tolak & hapus ' + n + ' permintaan akses yang menunggu? Orangnya tetap bisa daftar toko sendiri.')) return;
+  let d;
+  try { d = await postJson({ aksi: 'p134_bersihkan_menunggu', email: currentUserEmail() }, 30000); } catch (err) { d = { success: false, error: err.message }; }
+  if (!d || !d.success) { try { omniToast('Gagal: ' + ((d && d.error) || ''), 'error'); } catch (e) { } return; }
+  try { omniToast(d.dihapus + ' permintaan dibersihkan', 'ok'); } catch (e) { }
+  try { if (typeof webAppBuangCacheBaca === 'function') webAppBuangCacheBaca(); } catch (e) { } // daftar menunggu dibaca ulang dari server, bukan dari cache
+  if (typeof kstFetchAll === 'function') kstFetchAll();
+}
+</script>
+<!-- ===== PAKET 134 SELESAI ===== -->
 
 
 </body>
