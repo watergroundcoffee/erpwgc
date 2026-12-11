@@ -125,7 +125,7 @@ if(d.perluProfil&&d.sbToken){try{window.dispatchEvent(new CustomEvent('gd-perlu-
 (function () {
   'use strict';
   if (window.omxAnalitik) return;
-  var VERSI = 'v2026.10.171'; // Paket 150: Beranda billboard Laras dinamis, logo & menu samping satu sumber, Catatan Developer ke kanan atas, panduan 3 langkah + penawaran paket biru, Masuk email di atas. Paket 149: judul tab dinamis, foto produk cepat, Masuk 1 layar + Laras di balik kartu, onboarding Laras + riwayat penjualan bertahap, tanpa approval admin. Paket 148: privasi pembeli, CRM Software (Developer), Daftar Pesanan ringkas + foto, Antrean Cetak 50 + Menunggu Resi. Paket 147: sidebar logo, Penjualan SaaS, tombol resi/label pintar, Antrean Cetak 2 kolom, riwayat cetak
+  var VERSI = 'v2026.10.172'; // Paket 151: satu alur bayar (Tagihan = QR Midtrans baru, batal kembali ke panduan), Masuk Laras 2x + tombol Google/Facebook kotak, menu Akun, staf tanpa approval, kapsul status resi asli marketplace, diagnosa beku. Paket 150: Beranda billboard Laras dinamis, logo & menu samping satu sumber, Catatan Developer ke kanan atas, panduan 3 langkah + penawaran paket biru, Masuk email di atas. Paket 149: judul tab dinamis, foto produk cepat, Masuk 1 layar + Laras di balik kartu, onboarding Laras + riwayat penjualan bertahap, tanpa approval admin. Paket 148: privasi pembeli, CRM Software (Developer), Daftar Pesanan ringkas + foto, Antrean Cetak 50 + Menunggu Resi. Paket 147: sidebar logo, Penjualan SaaS, tombol resi/label pintar, Antrean Cetak 2 kolom, riwayat cetak
   var URL_CADANGAN = 'https://cjqkllvcagrokswcesyp.supabase.co/functions/v1/goodang';
   // v2026.10.110 (Paket 90): dikirim tiap 20 menit / 200 catatan (dulu 5 menit / 50) - catatan tetap aman di IndexedDB, hemat panggilan server
   var KIRIM_TIAP_MS = 20 * 60000, KIRIM_TIAP_JUMLAH = 200, MAKS_ANTRE = 20000, SESI_DIAM_MS = 30 * 60000;
@@ -10049,7 +10049,7 @@ body > .log-tindakan { bottom: calc(14px + env(safe-area-inset-bottom, 0px)); ri
           <div class="web-submenu-wrap">
             <a href="#staff/daftar" class="web-nav-item web-nav-sub" data-kstsub="daftar" onclick="kstBukaSubMenu('daftar')">Daftar Staff</a>
             <a href="#staff/hutang" class="web-nav-item web-nav-sub p117-nav-sembunyi" data-kstsub="hutang" onclick="kstBukaSubMenu('hutang')">Hutang Reimburse Staf</a>
-            <a href="#staff/approval" class="web-nav-item web-nav-sub p117-nav-sembunyi" data-kstsub="approval" onclick="kstBukaSubMenu('approval')">Persetujuan Staff Baru</a>
+            <!-- v2026.10.172 (DN-261211-165408-271): sub-menu Persetujuan Staff Baru dihapus (tanpa approval) -->
             <a href="#staff/performa" class="web-nav-item web-nav-sub p117-nav-sembunyi" data-kstsub="performa" onclick="kstBukaSubMenu('performa')">Analisa Performa Staff</a>
             <a href="#staff/role" class="web-nav-item web-nav-sub p117-nav-sembunyi" data-kstsub="role" onclick="kstBukaSubMenu('role')">Tambah Role &amp; Wewenang</a>
           </div>
@@ -24266,6 +24266,7 @@ function aifRenderChip() {
 
 async function aifCekGlobal() {
   if (typeof currentUserEmail !== 'function' || !currentUserEmail()) return;
+  if (aifCekGlobal.jalan || document.hidden) return; aifCekGlobal.jalan = true; setTimeout(() => { aifCekGlobal.jalan = false; }, 30000); // v2026.10.172 (Paket 151): server lambat (8-18 dtk) -> panggilan tidak menumpuk
   try {
     const d = await postJson({ aksi: 'cek_antrian_ai', email: currentUserEmail() }, 30000, true);
     if (d && d.success) {
@@ -24274,7 +24275,7 @@ async function aifCekGlobal() {
       if (el('aif-modal') && el('aif-modal').style.display !== 'none') aifRenderPanel();
       if (aifJobs.some(j => j.aktif)) aifMulaiPantauGlobal(); else aifHentikanPantauGlobal();
     }
-  } catch (e) { }
+  } catch (e) { } finally { aifCekGlobal.jalan = false; }
 }
 function aifMulaiPantauGlobal() { if (!aifTimerGlobal) aifTimerGlobal = setInterval(aifCekGlobal, 30000); }
 function aifHentikanPantauGlobal() { if (aifTimerGlobal) { clearInterval(aifTimerGlobal); aifTimerGlobal = null; } }
@@ -26337,7 +26338,7 @@ async function kstFetchAll() {
   try {
     const [dataStaff, dataPermintaan, dataRole] = await Promise.all([
       postJson({ aksi: 'lihat_semua_staff', email: currentUserEmail() }),
-      postJson({ aksi: 'lihat_permintaan_akses', email: currentUserEmail() }),
+      Promise.resolve({ success: true, daftar: [] }), // v2026.10.172 (DN-261211-165408-271): mode persetujuan staf dihapus - Owner mendaftarkan email staf langsung
       postJson({ aksi: 'lihat_daftar_role', email: currentUserEmail() })
     ]);
 
@@ -56432,7 +56433,7 @@ window.kstBukaSubMenu = function (sub) {
   gantiTabWeb('staff');
   document.querySelectorAll('.web-nav-sub[data-kstsub]').forEach(btn => btn.classList.toggle('active', btn.dataset.kstsub === sub));
   ['daftar', 'hutang', 'approval', 'performa', 'role'].forEach(s => { const v = el('kst-view-' + s); if (v) v.style.display = s === sub ? 'block' : 'none'; });
-  if (sub === 'daftar' && window.P117_kstPending) el('kst-view-approval').style.display = 'block'; // v2026.10.138 (DN-106)
+  // v2026.10.172 (DN-271): bagian "Menunggu Persetujuan" tidak ditampilkan lagi
   if (sub === 'daftar' || sub === 'approval') kstFetchAll();
   else if (sub === 'performa') kstBukaPerforma();
   else if (sub === 'role') kstBukaRole();
@@ -57870,7 +57871,7 @@ async function akunProfilIsi_(wadah) {
       <label class="web-btn-secondary akn-ganti-foto">Ganti Foto<input type="file" accept="image/png,image/jpeg,image/webp" hidden onchange="akunUploadFoto(this)"></label>
     </div>
     <div class="status-text" id="akn-foto-status" style="text-align:left;"></div>
-    <div class="akn-seksi" id="akn-seksi-pw"><div class="akn-memuat">Memeriksa status password…</div></div>`);
+    ${typeof p151AkunIsi_ === 'function' && el('p137-akun-isi') === wadah ? `<button type="button" class="p137-btn" onclick="p137AkunTab('akun')">Email, password &amp; hapus akun ada di tab Akun</button>` : '<div class="akn-seksi" id="akn-seksi-pw"><div class="akn-memuat">Memeriksa status password…</div></div>'}`); // v2026.10.172 (DN-638): password pindah ke tab Akun
   let info = null;
   try { info = await postJson({ aksi: 'lihat_akun_saya', segar: true, email: currentUserEmail() }, 30000, true); } catch (e) { }
   if (!el('akn-seksi-pw')) return;
@@ -98555,11 +98556,22 @@ async function p112Unggah_(jenis, berkas) {
       // v2026.10.149 (DN-298): tidak lagi menyalakan mode ringan
     }
   } catch (e) { }
-  let akhir = Date.now();
+  let akhir = Date.now(), akhirPf = performance.now();
+  // v2026.10.172 (Paket 151): "beku" dibedakan - benar-benar sibuk (ada frame lama dari kode aplikasi) vs timer ditahan browser/OS
+  // (hemat baterai, jendela tertutup, laptop tidur, dialog). Sebelumnya tanpa frame-lama satu pun, penyebab tidak bisa dipastikan.
+  P112.loaf = P112.loaf || [];
   const detak = () => {
-    const kini = Date.now();
-    if (document.visibilityState === 'visible' && kini - akhir > 8000) catat('beku', kini - akhir, 'Layar tidak merespons ' + Math.round((kini - akhir) / 1000) + ' dtk');
-    akhir = kini;
+    const kini = Date.now(), pf = performance.now();
+    if (document.visibilityState === 'visible' && kini - akhir > 8000) {
+      const dari = pf - (kini - akhir), F = P112.loaf.filter(x => x.t >= dari - 50), sibuk = F.reduce((a, x) => a + x.d, 0);
+      const tidur = (kini - akhir) - (pf - akhirPf) > 3000;
+      const top = F.slice().sort((a, b) => b.d - a.d).slice(0, 3).map(x => x.s).filter(Boolean).join(' | ');
+      const ket = tidur ? 'perangkat tidur / jam sistem melompat (bukan aplikasi)'
+        : sibuk >= (kini - akhir) * 0.5 ? 'kode aplikasi sibuk ' + Math.round(sibuk) + ' ms' + (top ? ': ' + top : '')
+        : 'timer ditahan browser (kode sibuk hanya ' + Math.round(sibuk) + ' ms' + (document.hasFocus() ? '' : ', jendela tidak fokus') + ') - kemungkinan hemat energi / jendela tertutup';
+      catat('beku', kini - akhir, 'Layar tidak merespons ' + Math.round((kini - akhir) / 1000) + ' dtk · ' + ket);
+    }
+    akhir = kini; akhirPf = pf; if (P112.loaf.length > 200) P112.loaf.splice(0, P112.loaf.length - 200);
     p112Tulis_('p112_hb', { t: kini, lok: location.hash || '#', sesi: P112.sesi, bersih: false, render: P112.render || '', aksi: P112.aksi.slice(-4).map(x => x.a + (x.d ? '' : '(jalan)')).join(' ') });
   };
   P112.detak = () => p112Tulis_('p112_hb', { t: Date.now(), lok: location.hash || '#', sesi: P112.sesi, bersih: false, render: P112.render || '', aksi: P112.aksi.slice(-4).map(x => x.a + (x.d ? '' : '(jalan)')).join(' ') });
@@ -98568,6 +98580,7 @@ async function p112Unggah_(jenis, berkas) {
   window.addEventListener('pagehide', () => { p112Tulis_('p112_hb', { t: Date.now(), lok: location.hash || '#', sesi: P112.sesi, bersih: true }); });
   try {
     new PerformanceObserver(l => l.getEntries().forEach(e => {
+      if (e.duration >= 150) { const sc = (e.scripts || []).slice().sort((a, b) => b.duration - a.duration)[0]; P112.loaf.push({ t: e.startTime, d: e.duration, s: sc ? `${sc.sourceFunctionName || sc.invoker || '?'}@${sc.sourceCharPosition >= 0 ? sc.sourceCharPosition : '?'} ${Math.round(sc.duration)}ms` : '' }); } // v2026.10.172: bahan diagnosa "beku"
       if (e.duration < 1500) return;
       const s = (e.scripts || []).slice().sort((a, b) => b.duration - a.duration).slice(0, 3)
         .map(x => `${x.sourceFunctionName || x.invoker || '?'}@${x.sourceCharPosition >= 0 ? x.sourceCharPosition : '?'} ${Math.round(x.duration)}ms`).join(' | ');
@@ -101268,12 +101281,13 @@ const P117Tur = {
     w.innerHTML = `<header class="p125-pegang" title="Geser panduan ini untuk melihat bagian lain"><span class="p125-grip" aria-hidden="true"></span><span class="lencana">${escapeHtml(this.opsi.lencana || '✨ Yang baru')}</span><b>${escapeHtml(this.opsi.judul || '')}</b>${this.geser ? '<button type="button" class="p125-tur-pas" title="Kembalikan ke samping bagian yang disorot" onclick="P117Tur.lepasGeser()">⤢</button>' : ''}<button type="button" class="x" title="Tutup (Esc)" aria-label="Tutup" onclick="P117Tur.tutup('tutup')">✕</button></header>
       <div class="langkah">Langkah ${this.i + 1} dari ${n}</div>
       <div class="menu">${escapeHtml(s.menu || s.judul || 'Umum')}</div>
-      ${s.teks ? `<p>${escapeHtml(s.teks)}${memuat && s.sorot ? ' <i class="memuat">membuka…</i>' : ''}</p>` : ''}
+      ${s.teks ? `<div class="p151-teks">${typeof p151TeksLaras_ === 'function' ? p151TeksLaras_(s.teks) : `<p>${escapeHtml(s.teks)}</p>`}${memuat && s.sorot ? ' <i class="memuat">membuka…</i>' : ''}</div>` : ''}<!-- v2026.10.172 (DN-261211-003611-492): kalimat per baris, (Recommended) di baris sendiri -->
       ${s.klik && t ? `<div class="perintah">${escapeHtml(s.perintah || 'Klik bagian yang disorot.')}</div>` : ''}
       <div class="titik" aria-hidden="true">${n <= 24 ? this.L.map((_, k) => `<i class="${k === this.i ? 'aktif' : ''}"></i>`).join('') : ''}</div>
-      <footer>${this.opsi.nanti === false ? '' : `<button type="button" class="tipis" onclick="P117Tur.tutup('nanti')" title="Tutup sekarang, tampil lagi saat aplikasi dibuka lagi. Bisa dibuka kapan saja lewat tombol ❓ Cara pakai.">Nanti saja</button>`}<button type="button" class="tipis" onclick="p120TurSimpan()" title="Tutup panduan sebentar untuk mencoba fiturnya - lanjutkan dari tombol ▶ di kiri bawah">⏸ Coba dulu</button><span style="flex:1"></span>
-        ${this.i ? '<button type="button" class="tipis" onclick="P117Tur.ke(-1)" aria-label="Sebelumnya">← Kembali</button>' : ''}
-        <button type="button" class="${s.klik && t ? 'tipis' : 'utama'}" onclick="${akhir ? "P117Tur.tutup('selesai')" : 'P117Tur.ke(1)'}">${akhir ? 'Selesai ✓' : (s.klik && t ? 'Lewati →' : 'Lanjut →')}</button></footer>${akhir && this.opsi.jangan ? `<button type="button" class="p135-jangan" onclick="P117Tur.tutup('jangan')">Jangan tampilkan ini lagi</button>` : ''}`; // v2026.10.156 (DN-482)
+      <footer class="p151-kaki"><!-- v2026.10.172 (DN-261211-002450-735 / DN-003707-573): tombol dirancang ulang - aksi sekunder kiri (teks), navigasi kanan (ikon Kembali + tombol utama) -->
+        <span class="kiri">${this.opsi.nanti === false ? '' : `<button type="button" class="tipis" onclick="P117Tur.tutup('nanti')" title="Tutup sekarang, tampil lagi saat aplikasi dibuka lagi. Bisa dibuka kapan saja lewat tombol Cara pakai.">Nanti saja</button>`}<button type="button" class="tipis" onclick="p120TurSimpan()" title="Tutup panduan sebentar untuk mencoba fiturnya - lanjutkan dari tombol di kiri bawah">Coba dulu</button></span>
+        <span class="kanan">${this.i ? '<button type="button" class="balik" onclick="P117Tur.ke(-1)" aria-label="Sebelumnya" title="Sebelumnya (panah kiri)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>' : ''}
+        <button type="button" class="${s.klik && t ? 'lewati' : 'utama'}" onclick="${akhir ? "P117Tur.tutup('selesai')" : 'P117Tur.ke(1)'}" title="${akhir ? 'Selesai' : 'Berikutnya (panah kanan)'}">${akhir ? 'Selesai' : (s.klik && t ? 'Lewati' : 'Lanjut')}<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${akhir ? 'M5 12l5 5L20 7' : 'M9 6l6 6-6 6'}"/></svg></button></span></footer>${akhir && this.opsi.jangan ? `<button type="button" class="p135-jangan" onclick="P117Tur.tutup('jangan')">Jangan tampilkan ini lagi</button>` : ''}`; // v2026.10.156 (DN-482)
     let lb = el('p117-tur-lubang');
     if (t) { if (!lb) { lb = document.createElement('div'); lb.id = 'p117-tur-lubang'; document.body.appendChild(lb); } lb.classList.toggle('klik', !!(s.klik)); }
     else if (lb) lb.remove();
@@ -107064,6 +107078,7 @@ function p133Salin() {
   try { navigator.clipboard.writeText(i.value).then(ok, () => { i.select(); document.execCommand('copy'); ok(); }); } catch (e) { i.select(); document.execCommand('copy'); ok(); }
 }
 async function p133Bayar() {
+  if (typeof p150Tawaran_ === 'function') { p133Tutup('p133-langganan'); return p150Tawaran_('pita'); } // v2026.10.172 (DN-459): satu logika bayar
   const b = document.getElementById('p133-bayar'), p = document.getElementById('p133-pesan-bayar');
   const t = (window.gdToko && gdToko.baca()) || {};
   if (!b || b.disabled) return;
@@ -107389,11 +107404,14 @@ async function p135KirimUlang(email) {
 async function p135VerifikasiMasuk_() {
   let x = null; try { x = JSON.parse(sessionStorage.getItem('gd_sb') || 'null'); sessionStorage.removeItem('gd_sb'); } catch (e) { }
   if (!x) return;
+  if (x.galat && (() => { try { return sessionStorage.getItem('gd_oauth'); } catch (e) { return ''; } })()) { try { sessionStorage.removeItem('gd_oauth'); } catch (e) { } omniToast('Masuk dengan Facebook dibatalkan / gagal: ' + x.galat, 'error'); return; } // v2026.10.172
   if (x.galat) { p133Jendela('p133-daftar', `<h3>Link verifikasi tidak berlaku</h3><p class="p133-sub">${p133E(x.galat)}</p><button type="button" class="p133-btn" onclick="p133DaftarBuka()">Daftar / kirim ulang</button>`, true); return; }
   if (!x.token) return;
+  if (typeof p151GantiEmailSelesai_ === 'function' && currentUser && await p151GantiEmailSelesai_(x.token)) return; // v2026.10.172 (DN-638): link verifikasi email baru
+  let oauth = ''; try { oauth = sessionStorage.getItem('gd_oauth') || ''; sessionStorage.removeItem('gd_oauth'); } catch (e) { } // v2026.10.172 (DN-205): Masuk dengan Facebook
   let d; try { d = await postJson({ aksi: 'saas_akun_masuk', sbToken: x.token, segar: true }, 45000); } catch (err) { d = { success: false, error: err.message }; }
   if (d && d.perluProfil) { p134Akun_ = { sb: x.token, email: d.email }; return p134DaftarProfil_(); }
-  if (d && d.success) { try { if (d._tenant && window.gdToko) gdToko.simpan(d._tenant); } catch (e) { } await loginSelesai_(d); try { p133SetelahMasuk_(); } catch (e) { } omniToast('✓ Email terverifikasi - selamat datang!', 'sukses'); return; }
+  if (d && d.success) { try { if (d._tenant && window.gdToko) gdToko.simpan(d._tenant); } catch (e) { } await loginSelesai_(d); try { p133SetelahMasuk_(); } catch (e) { } omniToast(oauth === 'facebook' ? 'Berhasil masuk dengan Facebook' : '✓ Email terverifikasi - selamat datang!', 'sukses'); return; }
   omniToast('✗ ' + ((d && d.error) || 'Verifikasi gagal'), 'error');
 }
 setTimeout(() => { try { p135VerifikasiMasuk_(); } catch (e) { } }, 1500);
@@ -107590,6 +107608,7 @@ function p136Mulai_(paksa) {
 function p136Tutup_() { try { sessionStorage.setItem('p136_tutup', '1'); } catch (e) { } p133Tutup('p136-mulai'); p136Pita_(); }
 function p136Pita_() {
   p133Tutup('p136-pita'); if (!p136TokoSaas_() || !p136BelumBayar_()) return;
+  if (typeof p150Pita_ === 'function') return p150Pita_(); // v2026.10.172: satu pita tagihan
   const w = document.createElement('div'); w.className = 'p136-pita'; w.id = 'p136-pita';
   w.innerHTML = `<span>Toko kamu masih kosong</span><button type="button" onclick="p136Pilihan_()">Mulai</button>`;
   document.body.appendChild(w);
@@ -107626,6 +107645,7 @@ const P136_IKON = {
   shopee: '<i style="background:#EE4D2D">S</i>', tiktok: '<i style="background:#111">T</i>'
 };
 function p136Pilihan_() {
+  if (typeof p149ObKe_ === 'function' && typeof p149ObBoleh_ === 'function' && p149ObBoleh_() && !(typeof p142AmbilNiat_ === 'function' && localStorage.getItem('p142_niat'))) { p133Tutup('p136-mulai'); p133Tutup('p136-pita'); const st = p149ObBaca_(); return st.selesai ? p150Tawaran_('pita') : p149ObKe_(st.langkah && st.langkah !== 'selesai' ? st.langkah : 'bayar'); } // v2026.10.172 (DN-800): jendela "Mulai dari mana?" lama diganti panduan Laras
   const niat = typeof p142AmbilNiat_ === 'function' ? p142AmbilNiat_() : ''; // v2026.10.162 (Paket 142): datang dari landing page dengan paket -> langsung halaman bayar paket itu (sekali)
   if (niat && p136BelumBayar_()) return p136Paket_('', niat);
   p133Tutup('p136-pita');
@@ -107643,6 +107663,7 @@ function p136Sambung(platform) {
   if (typeof p134Sambung_ === 'function') p134Sambung_(platform);
 }
 function p136Paket_(lanjut, pilih) {
+  if (typeof p150QrBuka_ === 'function') { p133Tutup('p136-mulai'); return /^(mingguan|bulanan|tahunan)$/.test(pilih || '') ? p150QrBuka_(pilih) : p150Tawaran_('pita'); } // v2026.10.172 (DN-800 / DN-459): jendela paket lama diganti SATU alur bayar baru
   pilih = /^(mingguan|bulanan|tahunan)$/.test(pilih || '') ? pilih : 'bulanan'; // v2026.10.162 (Paket 142): paket yang dipilih di landing page
   p133Jendela('p136-mulai', `<h3>Pilih paket synctoko.id</h3><p class="p133-sub">Semua fitur di setiap paket · bayar sekali scan QR</p>
     <div class="p136-paket" role="radiogroup" aria-label="Paket langganan">${P136_PAKET.map(p => `
@@ -107902,6 +107923,7 @@ const P137 = { tgl: {}, st: { peta: null, riwayat: [], t: 0, muat: false, sidik:
 const P137_IK = {
   kalender: 'M3 5h18v16H3z M3 10h18 M8 3v4 M16 3v4', truk: 'M3 6h11v10H3z M14 10h4l3 3v3h-7 M7 19a2 2 0 1 0 0-.01 M17 19a2 2 0 1 0 0-.01',
   orang: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 21v-1a7 7 0 0 1 7-7h2a7 7 0 0 1 7 7v1', gir: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',
+  kunci: 'M5 11h14v10H5z M8 11V7a4 4 0 0 1 8 0v4', // v2026.10.172
   kartu: 'M3 5h18v14H3z M3 10h18 M7 15h4', x: 'M6 6l12 12 M18 6L6 18', centang: 'M5 12l5 5L20 7', ulang: 'M20 11a8 8 0 0 0-14.3-4.9L4 8 M4 4v4h4 M4 13a8 8 0 0 0 14.3 4.9L20 16 M20 20v-4h-4'
 };
 function p137Ik(n, u) { return `<svg viewBox="0 0 24 24" width="${u || 16}" height="${u || 16}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P137_IK[n] || ''}"/></svg>`; }
@@ -108096,7 +108118,7 @@ async function p137StRiwayatBuka() {
 }
 
 /* ---------- DN-636: panel Akun - Profil · Pengaturan · Langganan (satu komponen, web & HP) ---------- */
-const P137_AKUN_TAB = [['profil', 'Profil', 'orang'], ['pengaturan', 'Pengaturan', 'gir'], ['langganan', 'Langganan', 'kartu']];
+const P137_AKUN_TAB = [['profil', 'Profil', 'orang'], ['akun', 'Akun', 'kunci'], ['pengaturan', 'Pengaturan', 'gir'], ['langganan', 'Langganan', 'kartu']]; // v2026.10.172 (DN-261211-165703-638): + tab Akun (email, password, hapus toko/akun)
 function p137AkunBuka(tab) {
   try { omtbTutupSemua(); } catch (e) { }
   if (!currentUser) return;
@@ -108125,6 +108147,7 @@ function p137AkunTab(tab) {
   try {
     if (tab === 'profil') return akunProfilIsi_(w);
     if (tab === 'pengaturan') return p137AkunPengaturan_(w);
+    if (tab === 'akun' && typeof p151AkunIsi_ === 'function') return p151AkunIsi_(w); // v2026.10.172 (DN-638)
     return p137AkunLangganan_(w);
   } catch (e) { p137AkunGalat_(w, e.message || String(e), tab); }
 }
@@ -109547,15 +109570,15 @@ function p144TagihanRender_() {
     <div class="p144-baris"><span>Masa tenggang</span><b>3 hari setelah batas bayar</b></div>
     <div class="p144-baris"><span>Cara bayar</span><b>QRIS · semua e-wallet &amp; m-banking</b></div>
     <div class="p144-baris"><span>Setelah bayar</span><b>Masa aktif bertambah otomatis</b></div></section>`;
+  // v2026.10.172 (DN-261211-004728-459 / DN-003437-800): SATU logika bayar - kartu paket & QR Midtrans yang sama dengan panduan Laras, QR tampil di halaman ini
   const pilih = utama || L.tanpaBatas ? '' : `<section class="p144-kartu lebar" id="p144-pilih"><h3>${L.belumBayar ? 'Pilih paket' : 'Perpanjang atau ganti paket'}</h3>
-    <div class="p144-paket" role="radiogroup" aria-label="Paket langganan">${pk.map(p => `<label>${p.lencana ? `<span class="lencana ${p.kelasL === 'hemat' ? '' : 'biasa'}">${p144E(p.lencana)}</span>` : ''}<input type="radio" name="p144-paket" value="${p.id}" ${p.id === P144.pilih ? 'checked' : ''} onchange="P144.pilih=this.value;p144TombolBayar_()"><span class="nama">${p144E(p.nama)}</span><span class="harga">${p144E(p144Rp(p.harga))}</span><span class="per">${p144E(p.per || '')}</span></label>`).join('')}</div>
-    ${d.isOwner === false ? '<p class="p144-ket">Pembayaran hanya bisa dilakukan Owner toko.</p>' : `<button type="button" class="p144-btn" id="p144-bayar" onclick="p144Bayar()"></button>`}
-    <p class="p144-pesan" id="p144-bayar-pesan" role="status" aria-live="polite"></p>
-    <div class="p144-qr" id="p144-qr" hidden></div></section>`;
+    ${d.isOwner === false ? '<p class="p144-ket">Pembayaran hanya bisa dilakukan Owner toko.</p>' : `<div class="p150-pkt-vn p151-pkt-tagihan">${typeof p150KartuPaket_ === 'function' ? p150KartuPaket_() : ''}</div>`}
+    <div id="p151-qr-tagihan"></div></section>`;
   const riw = (d.riwayat || []);
   const riwayat = `<section class="p144-kartu lebar"><h3>Riwayat pembayaran</h3>${riw.length ? `<div style="overflow:auto"><table class="p144-tbl"><thead><tr><th>Tanggal</th><th>Keterangan</th><th>Metode</th><th class="n">Nominal</th></tr></thead><tbody>${riw.map(x => `<tr><td>${p144E(p144Tgl(x.waktu, true))}</td><td><b style="color:${x.berhasil ? '#3E7A47' : /gagal|kedaluwarsa|batal/i.test(x.label) ? '#A23B22' : 'inherit'}">${p144E(x.label)}</b><small>${p144E(x.paket || '')}${x.invoice ? ' · ' + p144E(x.invoice) : ''}${x.sampai ? ' · aktif s/d ' + p144E(p144Tgl(x.sampai)) : ''}</small></td><td>${p144E(/^qris$/i.test(x.metode || '') ? 'QRIS' : (x.metode || '-').replace(/_/g, ' '))}</td><td class="n">${x.nominal ? p144E(p144Rp(x.nominal)) : '-'}</td></tr>`).join('')}</tbody></table></div>` : '<p class="p144-ket">Belum ada pembayaran.</p>'}</section>`;
   const g = d.gateway;
-  const dev = g && p144Dev_() ? `<section class="p144-kartu lebar p144-dev"><h3>Developer · Gateway pembayaran</h3>
+  const dev = g && p144Dev_() ? `<section class="p144-kartu lebar p144-dev"><h3>Developer · Gateway pembayaran</h3><p class="p144-ket">Setelan Midtrans & rekap semua pembayaran ada di menu <a href="#bayardev" onclick="gantiTabWeb('bayardev'); return false;">Kelola Langganan</a>.</p></section>` : ''; // v2026.10.172: satu tempat setelan gateway
+  const devLama = false ? `<section class="p144-kartu lebar p144-dev"><h3>Developer · Gateway pembayaran</h3>
     <div class="p144-baris"><span>Billing Hub (QRIS Midtrans)</span><b><span class="p144-pil ${g.billingHub ? '' : 'merah'}">${g.billingHub ? 'Tersambung' : 'Belum diisi (secret BILLING_URL / KEY / SECRET)'}</span></b></div>
     ${g.alamat ? `<div class="p144-baris"><span>Alamat</span><b>${p144E(g.alamat)}</b></div>` : ''}
     <div class="p144-baris"><span>Plan</span><b>${p144E(Object.entries(g.plan || {}).map(([k, v]) => k + ' = ' + v).join(' · '))}</b></div>
@@ -109563,7 +109586,7 @@ function p144TagihanRender_() {
     <div class="p144-baris"><span>Masa tenggang</span><b>${p144E(g.tenggangHari)} hari</b></div>
     <p class="p144-ket">Bagian ini hanya terlihat oleh Developer. Pengguna hanya melihat status, tagihan, pilihan paket & QR.</p></section>` : '';
   w.innerHTML = status + tagih + pilih + riwayat + dev;
-  p144TombolBayar_();
+  w.querySelectorAll('#p144-pilih [data-paket]').forEach(b => b.onclick = () => p150QrBuka_(b.dataset.paket, false, { wadah: 'p151-qr-tagihan' })); // v2026.10.172: QR di halaman Tagihan
 }
 function p144TombolBayar_() {
   const b = el('p144-bayar'), d = P144.tag; if (!b || !d) return;
@@ -111164,7 +111187,7 @@ function p148SelStatus_(o, tr) {
   const ctk = tr.children[9] ? tr.children[9].innerHTML : '';
   const ctkB = /p147-ctk belum/.test(ctk) ? `<button type="button" class="p147-ctk belum p148-ctk1" data-p148-ctk="${p148E(wpGabunganKunciUnik(o))}" title="Belum pernah dicetak - klik untuk cetak label pesanan ini">Belum Print</button>` : ctk;
   return `<div class="p148-st p115-st" data-p115-st="${p148E(o.noReferensi)}">
-    <div class="r1">${logo}${adaResi ? `<button type="button" class="resi mono" data-p148-salin="${p148E(resi)}" data-p148-teks="Resi disalin" title="Klik untuk salin No Resi">${p148E(resi)}</button><button type="button" class="p148-ikb" data-p148-salin="${p148E(resi)}" data-p148-teks="Resi disalin" aria-label="Salin No Resi">${P148_IK.salin}</button>` : `<span class="tanpa">Belum ada resi</span>`}</div>
+    <div class="r1">${logo}${adaResi ? `<button type="button" class="resi mono" data-p148-salin="${p148E(resi)}" data-p148-teks="Resi disalin" title="Klik untuk salin No Resi">${p148E(resi)}</button><button type="button" class="p148-ikb" data-p148-salin="${p148E(resi)}" data-p148-teks="Resi disalin" aria-label="Salin No Resi">${P148_IK.salin}</button>` : `<span class="tanpa">Belum ada resi</span>`}${typeof p151ApiPil_ === 'function' ? p151ApiPil_(o, ev) : ''}</div><!-- v2026.10.172 (DN-261211-163752-222): kapsul status ASLI dari API marketplace di samping No Resi -->
     <div class="r2"><button type="button" class="lg ev-${p148E(ev[0])}" data-p115-bukti="resi" title="${p148E((o.status || '') + ' - klik untuk bukti pengiriman')}"><i></i>${p148E(ev[2])}</button>${byr ? `<button type="button" class="by ${p148E(byr[0])}" data-p115-bukti="bayar" title="Klik untuk lihat Referensi Mutasi / bukti pembayaran">${p148E(byr[0] === 'ok' ? 'Dibayar' + (byr[2] ? ' ' + byr[2] : '') : byr[1])}</button>` : ''}${ctkB}</div></div>`;
 }
 function p148Tabel_() {
@@ -112312,20 +112335,35 @@ function p150SnapMuat_(src, key) {
     document.head.appendChild(s); setTimeout(() => no(new Error('waktu habis memuat snap.js')), 15000);
   });
 }
-function p150QrTutup_() { clearInterval(P150Q.poll); P150Q.poll = 0; const w = el('p150-qr'); if (w) { w.classList.remove('tampil'); setTimeout(() => w.remove(), 220); } try { if (window.snap && window.snap.hide) window.snap.hide(); } catch (e) { } }
-async function p150QrBuka_(paket, uji) {
+function p150QrTutup_(lunas) {
+  clearInterval(P150Q.poll); P150Q.poll = 0; const w = el('p150-qr');
+  if (w) { if (w.classList.contains('sebaris')) w.remove(); else { w.classList.remove('tampil'); setTimeout(() => w.remove(), 220); } }
+  try { if (window.snap && window.snap.hide) window.snap.hide(); } catch (e) { }
+  // v2026.10.172 (DN-261211-003437-800): batal bayar -> kembali ke langkah panduan Laras terakhir
+  if (!lunas && !P150Q.sebaris) setTimeout(() => {
+    try {
+      if (el('p149-vn') || el('p117-tur') || el('p150-tawar')) return;
+      const st = typeof p149ObBaca_ === 'function' ? p149ObBaca_() : {};
+      if (!(P149OB.uji || (typeof p149ObBoleh_ === 'function' && p149ObBoleh_())) || st.selesai) return;
+      if (st.langkah === 'bayar') p149ObKe_('bayar'); else if (st.langkah === 'tagih') p150Tawaran_('akhir', P149OB.uji);
+    } catch (e) { }
+  }, 260);
+}
+async function p150QrBuka_(paket, uji, opsi) {
+  opsi = opsi || {}; const wadah = opsi.wadah && el(opsi.wadah); P150Q.sebaris = !!wadah; // v2026.10.172 (DN-459): bisa tampil di halaman Tagihan
   const p = P150_PAKET.find(x => x.id === paket) || P150_PAKET[1];
   ['p150-tawar', 'p150-pita'].forEach(id => { const x = el(id); if (x) x.remove(); });
   if (el('p149-vn')) { p149VnTutup_(); P149OB.jalan = false; }
   if (el('p150-qr')) el('p150-qr').remove();
-  const w = document.createElement('div'); w.id = 'p150-qr'; w.className = 'p150-qr'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', 'Bayar ' + p.nama);
+  const w = document.createElement('div'); w.id = 'p150-qr'; w.className = 'p150-qr' + (wadah ? ' sebaris' : ''); w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', 'Bayar ' + p.nama);
   w.innerHTML = `<div class="tirai"></div><section class="isi">
     <header><div><small>${p149E(p.nama)}</small><b>${p150Rp_(p.harga)}</b></div><button type="button" class="tutup" aria-label="Tutup">×</button></header>
     <div class="qr" id="p150-snap"><div class="muat"><span class="p150-sk"></span><span>Menyiapkan kode QR…</span></div></div>
     <p class="st" role="status" aria-live="polite"></p>
     <footer><span class="aman"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Diproses aman oleh Midtrans · QRIS semua e-wallet & m-banking</span><span class="lain"></span></footer></section>`;
-  document.body.appendChild(w); requestAnimationFrame(() => w.classList.add('tampil'));
-  w.querySelector('.tutup').onclick = p150QrTutup_;
+  if (wadah) { wadah.innerHTML = ''; wadah.appendChild(w); w.classList.add('tampil'); setTimeout(() => w.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 60); }
+  else { document.body.appendChild(w); requestAnimationFrame(() => w.classList.add('tampil')); }
+  w.querySelector('.tutup').onclick = () => p150QrTutup_();
   w.addEventListener('keydown', e => { if (e.key === 'Escape') p150QrTutup_(); });
   const st = w.querySelector('.st'), box = w.querySelector('.qr'), lain = w.querySelector('.lain');
   if (uji) { box.innerHTML = '<div class="muat">Mode uji: QR Midtrans tidak dibuat.</div>'; st.textContent = 'Simulasi lunas…'; setTimeout(() => p150QrLunas_({ uji: true }), 900); return; }
@@ -112371,7 +112409,7 @@ function p150QrLunas_(d) {
   if (w) w.querySelector('.isi').innerHTML = `<div class="lunas">${p149Img('cuan', 512, 'lr', 'Laras senang pembayaran diterima')}<h3>Pembayaran diterima!</h3><p>Terima kasih${typeof p149Panggil_ === 'function' ? ', ' + p149E(p149Panggil_()) : ''}. Toko kamu sudah aktif${d && d.aktifSampai ? ' sampai ' + p149E(new Date(d.aktifSampai).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })) : ''}.</p><button type="button" class="web-btn-primary utama">Lanjut sambungkan toko</button></div>`;
   try { omniToast('Pembayaran diterima - langganan aktif', 'sukses'); } catch (e) { }
   try { if (typeof p133Pita_ === 'function') p133Pita_(); } catch (e) { }
-  const lanjut = () => { p150QrTutup_(); const st = p149ObBaca_(); if (uji || !st.selesai || st.langkah === 'tagih' || st.langkah === 'bayar') p149ObKe_('sambung'); else if (typeof p140SambungBuka === 'function') p140SambungBuka(); };
+  const lanjut = () => { p150QrTutup_(true); if (P150Q.sebaris && typeof p144TagihanMuat === 'function') setTimeout(() => p144TagihanMuat(true), 300); const st = p149ObBaca_(); if (uji || !st.selesai || st.langkah === 'tagih' || st.langkah === 'bayar') p149ObKe_('sambung'); else if (typeof p140SambungBuka === 'function') p140SambungBuka(); };
   const b = w && w.querySelector('.utama'); if (b) { b.onclick = lanjut; b.focus(); }
 }
 // kembali dari tab / halaman Midtrans: lanjut cek status tagihan terakhir
@@ -112463,6 +112501,271 @@ function p150RekapGambar_() {
   f.onsubmit = e => { e.preventDefault(); kirim('simpan'); };
   v.querySelector('[data-r="uji"]').onclick = () => kirim('uji');
   f.querySelectorAll('input[name="mode"]').forEach(x => x.onchange = () => { const sb = x.value === 'sandbox'; f.elements.clientKey.placeholder = sb ? 'SB-Mid-client-…' : 'Mid-client-…'; if (!s.serverKeyAda) f.elements.serverKey.placeholder = sb ? 'SB-Mid-server-…' : 'Mid-server-…'; });
+}
+</script>
+
+<!-- ===== PAKET 151 (v2026.10.172) - lapisan baru, hanya tambahan ===== -->
+<style id="p151-css">
+/* ===== PAKET 151 (v2026.10.172) ===== */
+/* v2026.10.172 (DN-459): QR pembayaran tampil di halaman Tagihan */
+.p150-qr.sebaris { position: static; inset: auto; display: block; padding: 0; margin-top: 14px; opacity: 1; z-index: auto; }
+.p150-qr.sebaris .tirai { display: none; }
+.p150-qr.sebaris .isi { width: min(460px, 100%); margin: 0 auto; transform: none; box-shadow: 0 10px 30px -18px rgba(15,40,110,.35); border: 1px solid #DCE5F3; }
+.p151-pkt-tagihan { margin-top: 4px; }
+.p151-pkt-tagihan .pk { cursor: pointer; }
+.p151-pkt-tagihan { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+.p151-pkt-tagihan .pk { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; padding: 14px 12px 12px; border-radius: 16px; border: 1.5px solid #DCE5F3; background: #F8FAFE; cursor: pointer; font: inherit; color: #0F1E3D; transition: transform .25s cubic-bezier(.22,1,.36,1), border-color .2s, box-shadow .25s; }
+.p151-pkt-tagihan .pk:hover, .p151-pkt-tagihan .pk:focus-visible { transform: translateY(-2px); border-color: #2563EB; box-shadow: 0 14px 26px -18px rgba(37,99,235,.6); outline: none; }
+.p151-pkt-tagihan .pk.populer { border-color: #2563EB; background: #fff; }
+.p151-pkt-tagihan .lenc { position: absolute; top: -9px; left: 10px; font: 700 10px/1 Inter, sans-serif; color: #fff; background: #2563EB; padding: 4px 8px; border-radius: 999px; }
+.p151-pkt-tagihan .lenc.hemat { background: #0E9F6E; }
+.p151-pkt-tagihan .nm { font: 700 12.5px/1.2 Inter, sans-serif; color: #33415C; }
+.p151-pkt-tagihan .hrg { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 5px; }
+.p151-pkt-tagihan .hrg s, .p151-pkt-tagihan .hrg .rumus { flex-basis: 100%; font-size: 11px; color: #8A97B0; }
+.p151-pkt-tagihan .hrg b { font: 800 18px/1.15 'Plus Jakarta Sans', Inter, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.p151-pkt-tagihan .hrg em { font-style: normal; font-size: 11.5px; color: #5B6885; }
+.p151-pkt-tagihan .hr { font-size: 11px; line-height: 1.35; color: #0E7A55; font-weight: 600; }
+.p151-pkt-tagihan .pilih { margin-top: 6px; align-self: stretch; text-align: center; padding: 8px; border-radius: 10px; background: #E8EFFD; color: #1D4ED8; font: 700 12.5px/1 Inter, sans-serif; }
+.p151-pkt-tagihan .pk.populer .pilih, .p151-pkt-tagihan .pk:hover .pilih { background: #2563EB; color: #fff; }
+@media (max-width: 760px) { .p151-pkt-tagihan { grid-template-columns: 1fr; } }
+/* ---- DN-261211-003611-492: teks Laras per kalimat ---- */
+#p117-tur .p151-teks { margin: 6px 0 4px; }
+#p117-tur .p151-teks p { margin: 0 0 6px; line-height: 1.55; font-size: 13.5px; color: #33403A; }
+#p117-tur .p151-teks p:last-child { margin-bottom: 0; }
+.p151-rek { font-style: normal; display: inline-block; margin-left: 4px; padding: 1px 8px; border-radius: 999px; background: #E7F6EC; color: #1F7A45; font: 700 11px/1.6 Inter, sans-serif; vertical-align: 1px; }
+
+/* ---- DN-735 / DN-573: tombol kartu tur proporsional ---- */
+#p117-tur footer.p151-kaki { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid #EEF0EC; }
+#p117-tur footer.p151-kaki .kiri, #p117-tur footer.p151-kaki .kanan { display: flex; align-items: center; gap: 2px; }
+#p117-tur footer.p151-kaki .kanan { gap: 8px; }
+#p117-tur footer.p151-kaki button { height: 38px; border-radius: 10px; font: 600 13px/1 Inter, 'Plus Jakarta Sans', sans-serif; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: background .18s, border-color .18s, color .18s, transform .18s cubic-bezier(.22,1,.36,1); }
+#p117-tur footer.p151-kaki button.tipis { height: 34px; padding: 0 10px; border: 0; background: none; color: #6B746D; font-weight: 600; font-size: 12.5px; }
+#p117-tur footer.p151-kaki button.tipis:hover { background: #F2F4F0; color: #26302A; }
+#p117-tur footer.p151-kaki button.balik { width: 38px; padding: 0; border: 1px solid #D9DED6; background: #fff; color: #3D4A41; }
+#p117-tur footer.p151-kaki button.balik:hover { border-color: #9DAA98; background: #F7F8F5; }
+#p117-tur footer.p151-kaki button.utama, #p117-tur footer.p151-kaki button.lewati { min-width: 112px; padding: 0 16px 0 18px; border: 1px solid transparent; }
+#p117-tur footer.p151-kaki button.utama { background: var(--p141-tera-tombol, #BA613B) !important; border-color: var(--p141-tera-tombol, #BA613B) !important; color: #fff !important; box-shadow: 0 6px 14px -8px rgba(186,97,59,.7); }
+#p117-tur footer.p151-kaki button.utama:hover { transform: translateY(-1px); filter: brightness(1.04); }
+#p117-tur footer.p151-kaki button.lewati { background: #fff; border-color: #D9DED6; color: #3D4A41; }
+#p117-tur footer.p151-kaki button:focus-visible { outline: 2px solid #2563EB; outline-offset: 2px; }
+#p117-tur .p135-jangan { margin-top: 6px !important; font-size: 12px !important; color: #8A928B !important; text-decoration: none !important; }
+#p117-tur .p135-jangan:hover { color: #26302A !important; text-decoration: underline !important; }
+@media (max-width: 520px) { #p117-tur footer.p151-kaki { flex-wrap: wrap; } #p117-tur footer.p151-kaki .kanan { margin-left: auto; } }
+
+/* ---- DN-222: kapsul status asli API ---- */
+.p151-api { display: inline-flex; align-items: center; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-left: 6px; padding: 2px 8px; border-radius: 999px; font: 700 10.5px/1.5 Inter, sans-serif; letter-spacing: .02em; background: #F1F3F0; color: #4C564E; border: 1px solid #E3E6E1; cursor: help; vertical-align: middle; }
+.p151-api.ev-selesai, .p151-api.ev-sampai { background: #E7F6EC; color: #1F7A45; border-color: #CDEBD7; }
+.p151-api.ev-jalan, .p151-api.ev-kirim, .p151-api.ev-dikirim { background: #E8EFFD; color: #1D4ED8; border-color: #D3DFFA; }
+.p151-api.ev-perlu, .p151-api.ev-siap, .p151-api.ev-bayar { background: #FEF4DC; color: #8A5A00; border-color: #F6E3B4; }
+.p151-api.ev-batal, .p151-api.ev-retur, .p151-api.ev-gagal { background: #FDECEA; color: #B4532F; border-color: #F7D5CE; }
+
+/* ---- DN-632: billboard Beranda di layar sempit - satu Laras, utuh, tidak "ngintip" ---- */
+.p143-hero img[src*="laras"] ~ img[src*="laras"], .p143-hero .p143-laras + .p143-laras { display: none !important; }
+@media (max-width: 900px) {
+  .p143-hero { grid-template-columns: auto 1fr !important; align-items: center !important; padding: 12px 16px 12px 10px !important; min-height: 0 !important; }
+  .p143-hero .p143-laras { position: relative !important; inset: auto !important; order: -1 !important; align-self: center !important; width: 104px !important; height: auto !important; margin: 0 !important; opacity: 1 !important; }
+  .p143-hero .p143-laras img { width: 104px !important; height: auto !important; animation-duration: 6s; }
+  .p143-hero .teks { padding-right: 0 !important; }
+}
+@media (max-width: 560px) { .p143-hero .p143-laras, .p143-hero .p143-laras img { width: 78px !important; } }
+
+/* ---- DN-205 / DN-520: halaman Masuk - Laras 2x, tombol Google & Facebook kotak berdampingan ---- */
+html.p138-masuk body #screen-login-web .login-web-card { margin-top: 168px !important; }
+html.p138-masuk body #screen-login-web .login-web-card > .p147-pemandu { height: 168px !important; left: 6px !important; }
+html.p138-masuk body #screen-login-web .login-web-card > .p147-pemandu .av { width: 300px !important; height: 300px !important; margin: 0 -40px -132px -14px !important; -webkit-clip-path: inset(-20px -20px 132px -20px) !important; clip-path: inset(-20px -20px 132px -20px) !important; }
+html.p138-masuk body #screen-login-web .login-web-card > .p147-pemandu .gl { margin-bottom: 64px !important; position: relative; z-index: 1; }
+@media (min-width: 900px) and (max-height: 820px) {
+  html.p138-masuk body #screen-login-web .login-web-card { margin-top: 128px !important; }
+  html.p138-masuk body #screen-login-web .login-web-card > .p147-pemandu { height: 128px !important; }
+  html.p138-masuk body #screen-login-web .login-web-card > .p147-pemandu .av { width: 236px !important; height: 236px !important; margin: 0 -30px -108px -10px !important; -webkit-clip-path: inset(-20px -20px 108px -20px) !important; clip-path: inset(-20px -20px 108px -20px) !important; }
+  html.p138-masuk body #screen-login-web .login-web-card > .p147-pemandu .gl { margin-bottom: 44px !important; }
+}
+#screen-login-web .p138-sosial { grid-template-columns: 1fr 1fr !important; gap: 10px !important; }
+#screen-login-web .p138-sosial .p104-g, #screen-login-web .p138-fb { height: 48px !important; min-height: 48px !important; border-radius: 12px !important; justify-content: center !important; gap: 8px !important; font: 600 13.5px/1 Inter, sans-serif !important; color: #1F2A22 !important; background: #fff !important; border: 1px solid #DADCE0 !important; box-shadow: 0 1px 2px rgba(0,0,0,.04) !important; transition: background .18s, border-color .18s, box-shadow .18s !important; padding: 0 10px !important; white-space: nowrap; }
+#screen-login-web .p138-sosial .p104-g:hover, #screen-login-web .p138-fb:hover { background: #F7F8FA !important; border-color: #C5C9CF !important; box-shadow: 0 4px 12px -8px rgba(0,0,0,.25) !important; }
+#screen-login-web .p138-sosial .p104-g svg, #screen-login-web .p138-sosial .p104-g img, #screen-login-web .p138-fb svg { width: 20px !important; height: 20px !important; flex: none; }
+#screen-login-web .p138-fb.memuat { opacity: .6 !important; pointer-events: none; }
+@media (max-width: 420px) { #screen-login-web .p138-sosial .p104-g span, #screen-login-web .p138-fb span { font-size: 12px; } }
+
+/* ---- DN-205: skeleton saat Beranda pertama dimuat (bukan cincin putar) ---- */
+.ovs-wrap.fase-1 .ovs-full { display: none !important; }
+.ovs-wrap.fase-1 .ovs-skel { opacity: 1 !important; visibility: visible !important; }
+
+/* ---- DN-638: tab Akun ---- */
+.p151-lipat { margin-top: 10px; border-top: 1px dashed #E3E6E1; padding-top: 8px; }
+.p151-lipat summary { cursor: pointer; font-weight: 600; font-size: 13px; color: #3D4A41; list-style: none; display: flex; align-items: center; gap: 6px; }
+.p151-lipat summary::-webkit-details-marker { display: none; }
+.p151-lipat summary::before { content: ''; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform .2s cubic-bezier(.22,1,.36,1); }
+.p151-lipat[open] summary::before { transform: rotate(45deg); }
+.p151-form { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.p151-lbl { font-size: 12.5px; color: #4C564E; }
+.p151-pesan { margin: 0; min-height: 16px; font-size: 12.5px; color: #4C564E; } .p151-pesan.galat { color: #B4532F; } .p151-pesan.ok { color: #1F7A45; }
+.p151-bahaya { border-color: #F3D7CD !important; } .p151-bahaya h4 { color: #B4532F; }
+.p137-btn.p151-merah { background: #C2412D !important; border-color: #C2412D !important; color: #fff !important; } .p137-btn.p151-merah:disabled { opacity: .45; cursor: not-allowed; }
+.p151-sk { display: block; height: 64px; border-radius: 10px; background: linear-gradient(90deg, #EEF0EA 25%, #F7F8F4 37%, #EEF0EA 63%); background-size: 400% 100%; animation: p150Kilau 1.3s ease infinite; }
+.p151-sk.kecil { height: 14px; width: 120px; display: inline-block; }
+/* label tombol Google tetap "Masuk dengan Google" walau skrip lain menulis ulang teksnya */
+.p138-sosial .p104-g > span { font-size: 0 !important; }
+.p138-sosial .p104-g > span::after { content: 'Masuk dengan Google'; font-size: 13.5px; }
+/* DN-632: layar sempit (<900 px) - satu Laras saja (di atas, utuh), bukan dua */
+@media (max-width: 899px) {
+  html.p138-masuk body #screen-login-web .login-web-card > .p147-pemandu { display: none !important; }
+  html.p138-masuk body #screen-login-web .login-web-card { margin-top: 4px !important; }
+  html.p138-masuk #screen-login-web .p143-sapaweb .p138-sapa .bust, html.p138-masuk #screen-login-web .p143-sapaweb .p138-sapa .bust img { width: 164px !important; height: auto !important; }
+}
+#screen-login-web .p138-sosial > * { min-width: 0; display: flex; }
+#screen-login-web .p138-sosial .p102-sosial, #screen-login-web .p138-sosial .p124-login-baris { width: 100%; margin: 0 !important; }
+#screen-login-web .p138-sosial .p104-g, #screen-login-web .p138-fb { flex: 1 1 auto; width: 100% !important; box-sizing: border-box !important; max-height: none !important; align-self: stretch; padding: 0 8px !important; font-size: 13px !important; gap: 7px !important; overflow: hidden; }
+#screen-login-web .p138-sosial .p104-g > span::after { font-size: 13px; }
+@media (max-width: 899px) { #screen-login-web .p138-sosial .p104-g, #screen-login-web .p138-fb { font-size: 12px !important; gap: 6px !important; } #screen-login-web .p138-sosial .p104-g > span::after { font-size: 12px; } #screen-login-web .p138-sosial .p104-g svg, #screen-login-web .p138-fb svg { width: 18px !important; height: 18px !important; } }
+html.p138-masuk body #screen-login-web .login-web-card .p138-fb, html.p138-masuk body #screen-login-web .login-web-card .p138-sosial .p104-g { height: 48px !important; min-height: 48px !important; }
+@media (min-width: 900px) and (max-height: 820px) { html.p138-masuk body #screen-login-web .login-web-card .p138-fb, html.p138-masuk body #screen-login-web .login-web-card .p138-sosial .p104-g { height: 44px !important; min-height: 44px !important; } }
+#p117-tur footer.p151-kaki { flex-wrap: wrap; row-gap: 8px; }
+#p117-tur footer.p151-kaki .kiri button { white-space: nowrap; }
+#p117-tur footer.p151-kaki .kanan { margin-left: auto; }
+/* DN-222: kapsul tidak melebarkan tabel - pindah baris bila sempit */
+.p148-st .r1 { flex-wrap: wrap; row-gap: 3px; min-width: 0; }
+.p148-st .r1 .p151-api { max-width: 128px; margin-left: 4px; flex: 0 1 auto; min-width: 0; }
+/* pegangan lebar kolom terakhir tidak menonjol keluar tabel (geser samping 3 px) */
+th:last-child > .p63-kol-geser, th:last-of-type > .p63-kol-geser { right: 0 !important; }
+</style>
+<script id="p151-js">
+/* ===== PAKET 151 (v2026.10.172) ===== */
+
+/* ---------- DN-261211-003611-492: teks bantuan Laras per kalimat, (Recommended) di baris sendiri ---------- */
+function p151TeksLaras_(t) {
+  let h = escapeHtml(String(t || '').trim());
+  // "(Recommended)" / "(Rekomendasi)" jadi label kecil lalu pindah baris
+  h = h.replace(/\s*\((Recommended|Rekomendasi|Disarankan|Paling hemat)\)\s*/gi, (m, k) => ` <em class="p151-rek">${k}</em>\n`);
+  const bag = h.split(/\n|(?<=[.!?])\s+(?=[A-Z0-9&"'(])|\s*;\s+|\s+·\s+/).map(x => x.trim()).filter(Boolean);
+  return bag.map(x => `<p>${x}</p>`).join('');
+}
+
+/* ---------- DN-222: kapsul status asli API marketplace di samping No Resi ---------- */
+function p151ApiPil_(o, ev) {
+  const raw = String((o && (o.statusAsli || o.status)) || '').trim();
+  if (!raw || raw === '-') return '';
+  const src = String(o.sumber || '').replace(/\s+/g, ' ').trim();
+  if (/^po sales|website|offline/i.test(src) && !/_/.test(raw)) return ''; // status buatan sendiri, bukan dari API
+  const lbl = /[A-Z]_[A-Z]|^[A-Z0-9_]+$/.test(raw) ? raw.replace(/_/g, ' ') : raw;
+  const kat = (ev && ev[0]) || 'perlu';
+  return `<span class="p151-api ev-${p148E(kat)}" title="Status asli dari API ${p148E(src || 'marketplace')}: ${p148E(raw)}${ev && ev[2] ? ' · arti di synctoko.id: ' + p148E(ev[2]) : ''}">${p148E(lbl)}</span>`;
+}
+
+/* ---------- DN-205 / DN-520: halaman Masuk - tombol Google & Facebook kotak berdampingan, Facebook aktif ---------- */
+function p151MasukRapi_() {
+  // semua layar Masuk (web & HP) - tombol Google & Facebook berlabel sama, Facebook aktif
+  document.querySelectorAll('.p138-sosial .p104-g').forEach(g => { const sp = g.querySelector('span'); if (sp && sp.textContent !== 'Masuk dengan Google') sp.textContent = 'Masuk dengan Google'; g.setAttribute('aria-label', 'Masuk dengan Google'); g.title = 'Masuk dengan Google'; });
+  document.querySelectorAll('.p138-fb:not([data-p151])').forEach(fb => {
+    fb.dataset.p151 = '1'; fb.dataset.p150 = '1';
+    const sp = fb.querySelector('span'); if (sp) sp.textContent = 'Masuk dengan Facebook';
+    const em = fb.querySelector('em'); if (em) em.remove();
+    fb.removeAttribute('disabled'); fb.removeAttribute('aria-disabled'); fb.setAttribute('aria-label', 'Masuk dengan Facebook'); fb.title = 'Masuk dengan Facebook';
+    const baru = fb.cloneNode(true); fb.replaceWith(baru); // buang pendengar "segera hadir" lama
+    baru.addEventListener('click', e => { e.preventDefault(); e.stopImmediatePropagation(); p151MasukFacebook(baru); });
+  });
+  return !!document.querySelector('#screen-login-web .p138-fb[data-p151]');
+}
+async function p151MasukFacebook(b) {
+  b = b || document.querySelector('#screen-login-web .p138-fb'); if (b && b.classList.contains('memuat')) return;
+  if (b) b.classList.add('memuat');
+  let d; try { d = await postJson({ aksi: 'saas_oauth_mulai', provider: 'facebook', segar: true }, 20000); } catch (e) { d = { success: false, error: 'Gagal terhubung: ' + e.message }; }
+  if (d && d.success && /^https:\/\//.test(d.url || '')) { try { sessionStorage.setItem('gd_oauth', 'facebook'); } catch (e) { } location.href = d.url; return; }
+  if (b) b.classList.remove('memuat');
+  omniToast((d && d.error) || 'Masuk dengan Facebook belum bisa dipakai.', 'info');
+}
+(function () { let n = 0; const j = () => { n++; try { if (p151MasukRapi_() && n > 4) return; } catch (e) { } if (n < 40) setTimeout(j, 400); }; j(); })();
+
+/* ---------- DN-638 / DN-463: menu Akun - email, password, Hapus Toko, Hapus Akun (satu tempat) ---------- */
+function p151AkunPasang_() {
+  const pr = el('p137-m-profil'); if (!pr || el('p151-m-akun')) return !!el('p151-m-akun');
+  pr.insertAdjacentHTML('afterend', `<button type="button" class="omtb-item" role="menuitem" id="p151-m-akun" onclick="p137AkunBuka('akun')"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Akun</span></button>`);
+  return true;
+}
+(function () { let n = 0; const j = () => { n++; try { if (p151AkunPasang_()) return; } catch (e) { } if (n < 30) setTimeout(j, 500); }; j(); })();
+function p151Toko_() { return (window.gdToko && gdToko.baca()) || {}; }
+async function p151AkunIsi_(w) {
+  const u = currentUser || {}, t = p151Toko_(), owner = typeof p137Owner_ === 'function' ? p137Owner_() : !!u.isOwner;
+  const metode = u.metodeLogin === 'google' || (!u.punyaPassword && u.metodeLogin !== 'email') ? 'Google' : 'Email & password';
+  w.innerHTML = `<div class="p137-kartu p151-ak"><h4>Email login</h4>
+      <div class="p137-baris"><span>Email</span><b>${p137E(u.email || '-')}</b></div>
+      <div class="p137-baris"><span>Cara masuk</span><b>${p137E(metode)}</b></div>
+      <details class="p151-lipat" id="p151-ganti-email"><summary>Ganti email</summary>
+        <form class="p151-form" onsubmit="return p151GantiEmail(event)" novalidate>
+          <input type="email" class="web-form-input" id="p151-email-baru" placeholder="email baru" autocomplete="email" required>
+          <button type="submit" class="p137-btn utama" id="p151-email-kirim">Kirim link verifikasi</button>
+          <p class="p151-pesan" id="p151-email-pesan" role="status" aria-live="polite"></p>
+        </form></details></div>
+    <div class="p137-kartu"><div class="akn-seksi" id="akn-seksi-pw"><div class="p151-sk"></div></div></div>
+    ${owner && t.kode && !t.utama ? `<div class="p137-kartu p151-bahaya"><h4>Hapus Toko</h4>
+      <p class="p137-ket">Toko <b>${p137E(t.nama || t.kode)}</b> ditutup untuk semua staf, jadwal sinkron berhenti, langganan tidak diperpanjang. Data disimpan 30 hari lalu dihapus.</p>
+      <details class="p151-lipat"><summary>Saya ingin menghapus toko ini</summary>
+        <form class="p151-form" onsubmit="return p151HapusToko(event)" novalidate>
+          <label class="p151-lbl">Ketik nama toko <b>${p137E(t.nama || '')}</b></label>
+          <input class="web-form-input" id="p151-hapus-toko-nama" autocomplete="off" spellcheck="false">
+          <button type="submit" class="p137-btn p151-merah" id="p151-hapus-toko-kirim" disabled>Hapus toko</button>
+          <p class="p151-pesan" id="p151-hapus-toko-pesan" role="status" aria-live="polite"></p></form></details></div>` : ''}
+    ${u.isDeveloper || t.utama && owner ? '' : `<div class="p137-kartu p151-bahaya"><h4>Hapus Akun</h4>
+      <p class="p137-ket">Kamu keluar dari semua toko dan tidak bisa masuk lagi dengan akun ini.${owner && t.kode && !t.utama ? ' Hapus toko dulu sebelum menghapus akun.' : ''}</p>
+      <details class="p151-lipat"><summary>Saya ingin menghapus akun</summary>
+        <form class="p151-form" onsubmit="return p151HapusAkun(event)" novalidate>
+          <label class="p151-lbl">Ketik <b>HAPUS AKUN</b></label>
+          <input class="web-form-input" id="p151-hapus-akun-teks" autocomplete="off" spellcheck="false">
+          <button type="submit" class="p137-btn p151-merah" id="p151-hapus-akun-kirim" disabled>Hapus akun</button>
+          <p class="p151-pesan" id="p151-hapus-akun-pesan" role="status" aria-live="polite"></p></form></details></div>`}`;
+  const cocok = (inp, btn, harus) => { const i = el(inp), b = el(btn); if (i && b) i.addEventListener('input', () => { b.disabled = i.value.trim() !== harus; }); };
+  cocok('p151-hapus-toko-nama', 'p151-hapus-toko-kirim', String(t.nama || '').trim());
+  const ha = el('p151-hapus-akun-teks'); if (ha) ha.addEventListener('input', () => { el('p151-hapus-akun-kirim').disabled = ha.value.trim().toUpperCase() !== 'HAPUS AKUN'; });
+  // password (dipindah dari Profil supaya tidak dobel)
+  let info = null; try { info = await postJson({ aksi: 'lihat_akun_saya', segar: true, email: currentUserEmail() }, 30000, true); } catch (e) { }
+  if (!el('akn-seksi-pw')) return;
+  if (info && info.success) { currentUser.punyaPassword = !!info.punyaPassword; try { omxSimpanUser_(); } catch (e) { } }
+  if (info && info.akunKhusus) { el('akn-seksi-pw').innerHTML = '<h4>Password</h4><div class="p137-ket">Akun Developer / Admin Gudang memakai jalur login khusus, tanpa password email.</div>'; return; }
+  if (typeof akunRenderSeksiPassword === 'function') akunRenderSeksiPassword(!!(currentUser && currentUser.punyaPassword));
+}
+async function p151GantiEmail(e) {
+  if (e) e.preventDefault();
+  const i = el('p151-email-baru'), b = el('p151-email-kirim'), p = el('p151-email-pesan');
+  const baru = String(i.value || '').trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(baru)) { p.className = 'p151-pesan galat'; p.textContent = 'Format email belum benar.'; i.focus(); return false; }
+  b.disabled = true; p.className = 'p151-pesan'; p.textContent = 'Mengirim link…';
+  let d; try { d = await postJson({ aksi: 'saas_akun_ganti_email_mulai', emailBaru: baru, email: currentUserEmail() }, 30000, true); } catch (er) { d = { success: false, error: 'Gagal terhubung: ' + er.message }; }
+  b.disabled = false;
+  if (!d || !d.success) { p.className = 'p151-pesan galat'; p.textContent = (d && d.error) || 'Gagal.'; return false; }
+  try { sessionStorage.setItem('p151_ganti_email', JSON.stringify({ baru, t: Date.now() })); localStorage.setItem('p151_ganti_email', JSON.stringify({ baru, t: Date.now() })); } catch (er) { }
+  p.className = 'p151-pesan ok'; p.textContent = 'Link dikirim ke ' + baru + '. Buka email itu di perangkat ini lalu klik link-nya.';
+  return false;
+}
+// kembali dari link email baru: token Supabase -> pindahkan akun (sesi lama membuktikan pemilik)
+async function p151GantiEmailSelesai_(token) {
+  let niat = null; try { niat = JSON.parse(localStorage.getItem('p151_ganti_email') || 'null'); } catch (e) { }
+  if (!niat || Date.now() - niat.t > 24 * 3600e3 || !token) return false;
+  try { localStorage.removeItem('p151_ganti_email'); sessionStorage.removeItem('p151_ganti_email'); } catch (e) { }
+  let d; try { d = await postJson({ aksi: 'saas_akun_ganti_email', sbToken: token, emailBaru: niat.baru, email: currentUserEmail(), segar: true }, 45000); } catch (e) { d = { success: false, error: e.message }; }
+  if (!d || !d.success) { omniToast('Ganti email gagal: ' + ((d && d.error) || ''), 'error'); return true; }
+  if (d.masuk && d.masuk.success) { try { if (d.masuk._tenant && window.gdToko) gdToko.simpan(d.masuk._tenant); } catch (e) { } try { await loginSelesai_(d.masuk); } catch (e) { } }
+  omniToast('Email akun diganti ke ' + d.emailBaru, 'sukses');
+  return true;
+}
+async function p151HapusToko(e) {
+  if (e) e.preventDefault();
+  const b = el('p151-hapus-toko-kirim'), p = el('p151-hapus-toko-pesan'), nama = el('p151-hapus-toko-nama').value.trim();
+  b.disabled = true; p.className = 'p151-pesan'; p.innerHTML = '<span class="p151-sk kecil"></span>';
+  let d; try { d = await postJson({ aksi: 'saas_hapus_toko', konfirmasi: nama, email: currentUserEmail() }, 30000, true); } catch (er) { d = { success: false, error: 'Gagal terhubung: ' + er.message }; }
+  if (!d || !d.success) { b.disabled = false; p.className = 'p151-pesan galat'; p.textContent = (d && d.error) || 'Gagal.'; return false; }
+  p.className = 'p151-pesan ok'; p.textContent = d.pesan || 'Toko dihapus.';
+  setTimeout(() => { try { p137AkunTutup(); logout(); } catch (er) { location.reload(); } }, 1800);
+  return false;
+}
+async function p151HapusAkun(e) {
+  if (e) e.preventDefault();
+  const b = el('p151-hapus-akun-kirim'), p = el('p151-hapus-akun-pesan'), k = el('p151-hapus-akun-teks').value.trim();
+  b.disabled = true; p.className = 'p151-pesan'; p.innerHTML = '<span class="p151-sk kecil"></span>';
+  let d; try { d = await postJson({ aksi: 'saas_hapus_akun', konfirmasi: k, email: currentUserEmail() }, 30000, true); } catch (er) { d = { success: false, error: 'Gagal terhubung: ' + er.message }; }
+  if (!d || !d.success) { b.disabled = false; p.className = 'p151-pesan galat'; p.textContent = (d && d.error) || 'Gagal.'; return false; }
+  p.className = 'p151-pesan ok'; p.textContent = d.pesan || 'Akun dihapus.';
+  setTimeout(() => { try { p137AkunTutup(); logout(); } catch (er) { location.reload(); } }, 1800);
+  return false;
 }
 </script>
 </body>
