@@ -125,7 +125,7 @@ if(d.perluProfil&&d.sbToken){try{window.dispatchEvent(new CustomEvent('gd-perlu-
 (function () {
   'use strict';
   if (window.omxAnalitik) return;
-  var VERSI = 'v2026.10.174'; // Paket 153: Laras sapaan Masuk sampai pinggang, layar menautkan Google bersih (kartu tidak melompat, sapaan Laras ikut), Kesehatan Sistem penuh grafik + periode. Paket 152: Masuk (tombol Google/Facebook satu komponen, layar menautkan akun Google, Laras sepinggang, PC/tablet selalu web, web tanpa bunyi, HP ringkas), Catatan Developer lapang, Kesehatan Sistem di bawah CRM Software + laporan .json/.md. Paket 151: satu alur bayar (Tagihan = QR Midtrans baru, batal kembali ke panduan), Masuk Laras 2x + tombol Google/Facebook kotak, menu Akun, staf tanpa approval, kapsul status resi asli marketplace, diagnosa beku. Paket 150: Beranda billboard Laras dinamis, logo & menu samping satu sumber, Catatan Developer ke kanan atas, panduan 3 langkah + penawaran paket biru, Masuk email di atas. Paket 149: judul tab dinamis, foto produk cepat, Masuk 1 layar + Laras di balik kartu, onboarding Laras + riwayat penjualan bertahap, tanpa approval admin. Paket 148: privasi pembeli, CRM Software (Developer), Daftar Pesanan ringkas + foto, Antrean Cetak 50 + Menunggu Resi. Paket 147: sidebar logo, Penjualan SaaS, tombol resi/label pintar, Antrean Cetak 2 kolom, riwayat cetak
+  var VERSI = 'v2026.10.175'; // Paket 154: tindak lanjut laporan kesehatan 12 Des (permintaan latar tanpa login tidak dikirim, error wajar dipisah, macet = jeda >= 1 dtk, aturan kapasitas, rekap Beranda tidak dihitung dobel, TikTok toko satunya, tombol Keluarkan langsung merespons, versi & jumlah toko di laporan). Paket 153: Laras sapaan Masuk sampai pinggang, layar menautkan Google bersih (kartu tidak melompat, sapaan Laras ikut), Kesehatan Sistem penuh grafik + periode. Paket 152: Masuk (tombol Google/Facebook satu komponen, layar menautkan akun Google, Laras sepinggang, PC/tablet selalu web, web tanpa bunyi, HP ringkas), Catatan Developer lapang, Kesehatan Sistem di bawah CRM Software + laporan .json/.md. Paket 151: satu alur bayar (Tagihan = QR Midtrans baru, batal kembali ke panduan), Masuk Laras 2x + tombol Google/Facebook kotak, menu Akun, staf tanpa approval, kapsul status resi asli marketplace, diagnosa beku. Paket 150: Beranda billboard Laras dinamis, logo & menu samping satu sumber, Catatan Developer ke kanan atas, panduan 3 langkah + penawaran paket biru, Masuk email di atas. Paket 149: judul tab dinamis, foto produk cepat, Masuk 1 layar + Laras di balik kartu, onboarding Laras + riwayat penjualan bertahap, tanpa approval admin. Paket 148: privasi pembeli, CRM Software (Developer), Daftar Pesanan ringkas + foto, Antrean Cetak 50 + Menunggu Resi. Paket 147: sidebar logo, Penjualan SaaS, tombol resi/label pintar, Antrean Cetak 2 kolom, riwayat cetak
   var URL_CADANGAN = 'https://cjqkllvcagrokswcesyp.supabase.co/functions/v1/goodang';
   // v2026.10.110 (Paket 90): dikirim tiap 20 menit / 200 catatan (dulu 5 menit / 50) - catatan tetap aman di IndexedDB, hemat panggilan server
   var KIRIM_TIAP_MS = 20 * 60000, KIRIM_TIAP_JUMLAH = 200, MAKS_ANTRE = 20000, SESI_DIAM_MS = 30 * 60000;
@@ -46202,6 +46202,8 @@ async function kirimKeWebApp(body, waktuTunggu) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), waktuTunggu);
   const token = sesiToken_();
+  // v2026.10.175 (laporan kesehatan 12 Des: lihat_logo 40x, p57_kamus 36x, p112_log_lambat 6x "Sesi login berakhir"): permintaan LATAR tanpa sesi login tidak dikirim ke server
+  if (!token && !body.sessionToken && typeof P154_LATAR_ !== 'undefined' && P154_LATAR_[body.aksi]) { clearTimeout(timer); return { success: false, sesiHabis: true, lewati: true, error: 'Belum masuk - permintaan latar dilewati.' }; }
   const kirim = (token && !body.sessionToken) ? Object.assign({}, body, { sessionToken: token }) : Object.assign({}, body);
   // P1: server perlu tahu kiriman berasal dari tampilan HP atau Web (memo gudang dari HP = langsung masuk stok)
   if (!kirim.perangkat) kirim.perangkat = omxPerangkat_();
@@ -110702,7 +110704,7 @@ function p147AntreIsi_() {
     <div class="kanan"><h4>Pratinjau</h4><div class="pv" id="p147-pv"></div><div class="pv-ket" id="p147-pv-ket"></div></div>
     <div class="kaki-ac"><button type="button" class="web-btn-secondary" onclick="omxTutupModal()">${belum.length ? 'Nanti' : 'Tutup'}</button><div class="p148-prog" id="p148-prog" ${typeof P148_PROG !== 'undefined' && P148_PROG.jalan ? '' : 'hidden'}><span class="bar"><i style="width:${typeof P148_PROG !== 'undefined' ? P148_PROG.pct : 0}%"></i></span><small>${typeof P148_PROG !== 'undefined' ? p147E(P148_PROG.teks) : ''}</small></div><span style="flex:1"></span>${nGagal ? `<button type="button" class="web-btn-secondary" id="p148-ulang">${P147_IK.print}<span>Coba Lagi · ${nGagal}</span></button>` : ''}<button type="button" class="web-btn-primary" id="p122-ac-ok" ${siap && !(typeof P148_PROG !== 'undefined' && P148_PROG.jalan) ? '' : 'disabled'}>${P147_IK.print}<span>Cetak ${siap || ''} dokumen</span></button></div>`;
   w.querySelectorAll('input[name="p122m"]').forEach(i => i.onchange = () => { p122LsTulis('p122_mode_cetak', i.value); w.querySelectorAll('.mode label').forEach(l => l.classList.toggle('on', l.contains(i))); p147Pratinjau_(); });
-  w.querySelectorAll('[data-p122-x]').forEach(b => b.onclick = () => { const v = b.dataset.p122X, i = v.lastIndexOf('|'), k = v.slice(0, i), j = v.slice(i + 1); p121AntreHapus(k, j); if (el('p122-ac')) p122AntreIsi_(); }); // v2026.10.169 (DN-261210-105521-987 / DN-261210-104610-448): kunci = "sumber|no" mengandung "|" - dulu split salah, tombol x tidak bereaksi
+  w.querySelectorAll('[data-p122-x]').forEach(b => b.onclick = () => { if (b.disabled) return; b.disabled = true; const br = b.closest('.brs'); if (br) br.classList.add('p154-keluar'); const v = b.dataset.p122X, i = v.lastIndexOf('|'), k = v.slice(0, i), j = v.slice(i + 1); setTimeout(() => { p121AntreHapus(k, j); if (el('p122-ac')) p122AntreIsi_(); }, 30); }); // v2026.10.175 (laporan kesehatan: "Keluarkan" diklik 3x+): baris langsung memudar & tombol terkunci, daftar digambar ulang sesudahnya // v2026.10.169 (DN-261210-105521-987 / DN-261210-104610-448): kunci = "sumber|no" mengandung "|" - dulu split salah, tombol x tidak bereaksi
   const sel = el('p147-lbl-mode'); if (sel) { sel.value = typeof lblMode_ === 'function' ? lblMode_() : 'penuh'; sel.onchange = () => { if (typeof lblSimpanMode === 'function') lblSimpanMode(sel.value); const s2 = el('lbl-mode'); if (s2) s2.value = sel.value; }; }
   const rb = el('p147-ac-resmi'); if (rb) rb.onclick = () => p147AntreResmi_(mpResi);
   const ok = el('p122-ac-ok'); if (ok) ok.onclick = async () => { ok.disabled = true; ok.querySelector('span').textContent = 'Mencetak…'; const A2 = p121AntreMuat_(); A2.tab = 'semua'; if (typeof p148CetakJalan_ === 'function') { if (tunggu.length) omniNotif(`${tunggu.length} pesanan belum punya No Resi - dipisah sebagai Menunggu Resi. ${siap} dokumen lainnya tetap dicetak.`); return p148CetakJalan_(null); } await p121AntreCetak(); omxTutupModal(); };
@@ -112997,24 +112999,29 @@ function p152Ms_(n) { n = Number(n) || 0; return n >= 1000 ? (n / 1000).toFixed(
 function p152Nilai_() {
   const a = P152S.d && P152S.d.success ? P152S.d : null, k = P152S.k && P152S.k.success ? P152S.k : null;
   const kt = (a && a.kartu) || {}, aksi = Number(kt.aksi) || 0, gagal = Number(kt.aksi_gagal) || 0, err = Number(kt.error_js) || 0;
-  const pGagal = aksi ? gagal / aksi * 100 : 0, p50 = Number(kt.aksi_p50_ms) || 0;
+  // v2026.10.175: gagal yang wajar (validasi, sesi habis, langganan/fitur belum aktif, antre otomatis) tidak dihitung sebagai bug
+  const wajar = ((a && a.error) || []).filter(x => x.jenis === 'aksi' && p154Wajar_(x)).reduce((s, x) => s + (Number(x.jumlah) || 0), 0);
+  const gagalBug = Math.max(0, gagal - wajar);
+  const pGagal = aksi ? gagalBug / aksi * 100 : 0, p50 = Number(kt.aksi_p50_ms) || 0;
   const lambat = ((a && a.aksiLambat) || []).filter(x => Number(x.jumlah) >= 5).slice(0, 5);
   const p95 = lambat.length ? Math.max(...lambat.map(x => Number(x.p95_ms) || 0)) : 0;
-  const macet = ((a && a.macet) || []).reduce((s, x) => s + (Number(x.jumlah) || 0), 0);
-  const sinkGagal = ((a && a.aksiSering) || []).filter(x => /sync|sinkron|tiktok|shopee|marketplace|p140|katalog_impor/i.test(x.nama) && Number(x.gagal) > 0);
+  // v2026.10.175: macet = jeda >= 1 dtk (server: kartu.macet_berat); dulu SEMUA jeda >= 0,2 dtk (1.387 kali/7 hari) ikut dihitung
+  const adaMacetBaru = kt.macet_berat !== undefined && kt.macet_berat !== null;
+  const macet = adaMacetBaru ? Number(kt.macet_berat) || 0 : ((a && a.macet) || []).filter(x => Number(x.maks_ms) >= 1000).length, macetParah = Number(kt.macet_parah) || 0;
+  const sinkGagal = ((a && a.aksiSering) || []).filter(x => !/^lihat_|^cek_/i.test(x.nama) && /sync|sinkron|tiktok|shopee|lazada|p140|katalog_impor|ttb_tarik/i.test(x.nama) && Number(x.gagal) > 0);
   const loginGagal = ((a && a.aksiSering) || []).filter(x => /login|masuk|pin/i.test(x.nama)).reduce((s, x) => s + (Number(x.gagal) || 0), 0);
   const toko = (k && k.toko) || {}, db = Number((k && k.db_byte) || (a && a.penyimpanan && a.penyimpanan.db_byte)) || 0, dbGB = db / 1073741824;
   const st = (buruk, perhatian) => buruk ? 'tindak' : perhatian ? 'perhatikan' : 'aman';
   const peran = [
     { id: 'qa', judul: 'Kualitas aplikasi', peran: 'QA / Software Tester', st: st(pGagal > 5 || err > 200, pGagal > 1.5 || err > 30),
-      angka: [['Aksi gagal', p152Fmt_(gagal) + ' dari ' + p152Fmt_(aksi) + ' (' + pGagal.toFixed(1).replace('.', ',') + '%)'], ['Error di layar pengguna', p152Fmt_(err)]],
+      angka: [['Aksi gagal karena bug/server', p152Fmt_(gagalBug) + ' dari ' + p152Fmt_(aksi) + ' (' + pGagal.toFixed(1).replace('.', ',') + '%)'], ['Gagal wajar (validasi, sesi, langganan)', p152Fmt_(Math.min(wajar, gagal))], ['Error di layar pengguna', p152Fmt_(err)]],
       arti: pGagal > 1.5 || err > 30 ? 'Ada fitur yang sering gagal di tangan pengguna. Lihat daftar "Error teratas" lalu kirim laporan ke Claude.' : 'Hampir semua klik pengguna berhasil. Pertahankan dengan uji sebelum rilis.' },
     { id: 'beban', judul: 'Kecepatan & beban', peran: 'Performance / Load Tester', st: st(p95 > 8000 || p50 > 2500, p95 > 3000 || p50 > 1200),
       angka: [['Waktu tunggu biasa (median)', p152Ms_(p50)], ['Terlambat (5% paling lambat)', p152Ms_(p95)], ['Pengguna aktif', p152Fmt_(kt.pengguna_aktif)]],
       arti: p95 > 3000 ? 'Beberapa aksi terasa lambat (' + lambat.slice(0, 3).map(x => x.nama).join(', ') + '). Biasanya cukup dioptimasi: indeks database / simpanan (cache), belum perlu server baru.' : 'Respons masih cepat untuk jumlah pengguna sekarang.' },
-    { id: 'sre', judul: 'Kestabilan produksi', peran: 'SRE / Production Support', st: st(macet > 20 || sinkGagal.length > 3, macet > 3 || sinkGagal.length > 0),
-      angka: [['Layar benar-benar macet', p152Fmt_(macet) + ' kali'], ['Sinkron marketplace gagal', sinkGagal.length ? sinkGagal.map(x => x.nama + ' (' + x.gagal + ')').slice(0, 3).join(', ') : 'tidak ada']],
-      arti: sinkGagal.length ? 'Ada sinkron marketplace yang gagal - cek token toko yang kedaluwarsa di Katalog > Sambungkan Toko.' : 'Tidak ada gangguan berarti di produksi pada rentang ini.' },
+    { id: 'sre', judul: 'Kestabilan produksi', peran: 'SRE / Production Support', st: st(macetParah > 20 || macet > 150 || sinkGagal.length > 3, macetParah > 3 || macet > 30 || sinkGagal.length > 0),
+      angka: [['Layar membeku ≥ 1 dtk', p152Fmt_(macet) + ' kali' + (adaMacetBaru ? ' (≥ 3 dtk: ' + p152Fmt_(macetParah) + ')' : '')], ['Sinkron marketplace gagal', sinkGagal.length ? sinkGagal.map(x => x.nama + ' (' + x.gagal + ')').slice(0, 3).join(', ') : 'tidak ada']],
+      arti: sinkGagal.length ? 'Ada sinkron marketplace yang gagal - cek token toko yang kedaluwarsa di Katalog > Sambungkan Toko.' : macetParah > 3 ? 'Ada layar yang membeku lebih dari 3 detik - lihat "Aplikasi macet" untuk halaman penyebabnya.' : 'Tidak ada gangguan berarti di produksi pada rentang ini.' },
     { id: 'aman', judul: 'Keamanan', peran: 'Pentester / Security', st: st(loginGagal > 200, loginGagal > 40),
       angka: [['Percobaan masuk gagal', p152Fmt_(loginGagal)], ['Isolasi data toko', 'RLS Postgres per toko aktif'], ['Login gudang', 'PIN 6 angka + batas salah per IP']],
       arti: loginGagal > 40 ? 'Banyak percobaan masuk gagal - mungkin ada yang menebak sandi. Batas salah per IP sudah aktif; pantau terus.' : 'Tidak ada tanda serangan. Kontrol dasar (RLS, PIN, batas salah, token Google aud) aktif.' },
@@ -113022,9 +113029,12 @@ function p152Nilai_() {
   // kapasitas: aturan sederhana berdasarkan jumlah toko & ukuran database
   const nToko = Number(toko.aktif || 0) + Number(toko.uji || 0);
   let kap = { st: 'aman', teks: 'Kapasitas sekarang cukup. Belum perlu menambah server.' };
-  if (dbGB > 6 || nToko > 3000 || p95 > 8000) kap = { st: 'tindak', teks: 'Naikkan paket database Supabase (compute Large / disk lebih besar) dan pisahkan sinkron marketplace ke antrean (worker) terjadwal.' };
-  else if (dbGB > 3 || nToko > 800 || p95 > 3000) kap = { st: 'perhatikan', teks: 'Mulai siapkan: tambah indeks untuk aksi terlambat, simpanan (cache) ringkasan Beranda, dan naikkan compute Supabase satu tingkat bila waktu tunggu terus naik.' };
-  return { peran, kap, toko, dbGB, nToko, kt, lambat, err: (a && a.error) || [], aOk: !!a, kOk: !!k, aErr: P152S.d && P152S.d.error, kErr: P152S.k && P152S.k.error };
+  // v2026.10.175: kapasitas dinilai dari beban MENYELURUH (ukuran database, jumlah toko, median semua aksi). Satu-dua aksi lambat
+  // (mis. dashboard_rekap_perbarui) = urusan optimasi kode di kartu Kecepatan, bukan alasan menaikkan paket server.
+  if (dbGB > 6 || nToko > 3000 || p50 > 3000) kap = { st: 'tindak', teks: 'Naikkan paket database Supabase (compute Large / disk lebih besar) dan pisahkan sinkron marketplace ke antrean (worker) terjadwal.' };
+  else if (dbGB > 3 || nToko > 800 || p50 > 1800) kap = { st: 'perhatikan', teks: 'Mulai siapkan: naikkan compute Supabase satu tingkat bila median waktu tunggu terus naik, dan pindahkan sinkron besar ke jadwal malam.' };
+  else if (p95 > 8000) kap = { st: 'aman', teks: 'Server & database masih lega (database ' + (dbGB * 1024).toFixed(0) + ' MB). Yang lambat hanya beberapa aksi tertentu - cukup optimasi kode, belum perlu menambah server.' };
+  return { peran, kap, toko, dbGB, nToko, kt, lambat, wajar, gagalBug, err: (a && a.error) || [], aOk: !!a, kOk: !!k, aErr: P152S.d && P152S.d.error, kErr: P152S.k && P152S.k.error };
 }
 function p152SehatGambar_() {
   if (typeof p153Gambar_ === 'function') return p153Gambar_(); // v2026.10.174
@@ -113044,22 +113054,23 @@ function p152SehatGambar_() {
   const d = v.querySelector('details.stat'); d.addEventListener('toggle', () => { const f = d.querySelector('iframe'); if (d.open && !f.src) f.src = f.dataset.src; });
 }
 function p152Laporan_(fmt) {
-  const n = p152Nilai_(), w = P152S.waktu || new Date().toISOString(), versi = typeof VERSI !== 'undefined' ? VERSI : '';
+  const n = p152Nilai_(), w = P152S.waktu || new Date().toISOString(), versi = (window.omxAnalitik && omxAnalitik.versi) || (typeof VERSI !== 'undefined' ? VERSI : ''); // v2026.10.175: VERSI ada di dalam modul analitik (dulu laporan tertulis "Versi  ")
   const lokal = { macetTercatat: (typeof P112 !== 'undefined' && P112.log ? P112.log.length : 0), timerDitahanBrowser: (typeof P112 !== 'undefined' && P112.ditahan) || 0 };
   const rentang = typeof P153 !== 'undefined' && P153.dari ? P153.dari + ' s/d ' + P153.sampai : '7 hari terakhir'; // v2026.10.174: ikut periode yang dipilih
   const data = { jenis: 'laporan-kesehatan-synctoko', versi, dibuat: w, rentang, toko: n.toko, databaseGB: +n.dbGB.toFixed(3), kapasitas: n.kap,
     peran: n.peran.map(p => ({ peran: p.peran, judul: p.judul, status: p.st, angka: Object.fromEntries(p.angka), arti: p.arti })),
-    aksiLambat: n.lambat.map(x => ({ aksi: x.nama, jumlah: x.jumlah, p50_ms: x.p50_ms, p95_ms: x.p95_ms })), errorTeratas: n.err.slice(0, 15).map(x => ({ jenis: x.jenis, nama: x.nama, pesan: x.pesan, jumlah: x.jumlah })),
+    aksiLambat: n.lambat.map(x => ({ aksi: x.nama, jumlah: x.jumlah, p50_ms: x.p50_ms, p95_ms: x.p95_ms })), errorTeratas: n.err.slice(0, 15).map(x => ({ jenis: x.jenis, nama: x.nama, pesan: x.pesan, jumlah: x.jumlah, bukanBug: p154Wajar_(x) || undefined })), tokoTerbaca: n.kOk, tokoGalat: n.kOk ? undefined : (n.kErr || 'saas_kesehatan gagal'),
     kartu: n.kt, browserIni: lokal,
     permintaanUntukClaude: 'Claude, tinjau laporan ini sebagai QA, Load Tester, SRE & Pentester untuk synctoko.id (target 10.000 pengguna). Prioritaskan status "tindak" lalu "perhatikan", usulkan perbaikan kode / indeks / kapasitas yang konkret.' };
   let isi, nama = 'laporan-kesehatan-synctoko-' + w.slice(0, 10) + '.' + fmt, tipe;
   if (fmt === 'json') { isi = JSON.stringify(data, null, 2); tipe = 'application/json'; }
   else {
     const L = { aman: 'Aman', perhatikan: 'Perhatikan', tindak: 'PERLU TINDAKAN' };
-    isi = `# Laporan Kesehatan synctoko.id\n\nVersi ${versi} · dibuat ${w} · ${rentang} · ${n.nToko} toko · database ${data.databaseGB} GB\n\n## Kapasitas\n- Status: **${L[n.kap.st]}** - ${n.kap.teks}\n\n` +
+    isi = `# Laporan Kesehatan synctoko.id\n\nVersi ${versi} · dibuat ${w} · ${rentang} · ${n.kOk ? n.nToko + ' toko' : 'jumlah toko belum terbaca (' + (n.kErr || 'saas_kesehatan gagal') + ')'} · database ${data.databaseGB} GB\n\n## Kapasitas\n- Status: **${L[n.kap.st]}** - ${n.kap.teks}\n\n` +
       n.peran.map(p => `## ${p.judul} (${p.peran})\n- Status: **${L[p.st]}**\n${p.angka.map(x => `- ${x[0]}: ${x[1]}`).join('\n')}\n- Arti: ${p.arti}\n`).join('\n') +
       `\n## Aksi paling lambat\n| Aksi | Dipakai | Median | p95 |\n|---|---|---|---|\n${n.lambat.map(x => `| ${x.nama} | ${x.jumlah} | ${x.p50_ms} ms | ${x.p95_ms} ms |`).join('\n') || '| - | | | |'}\n` +
-      `\n## Error teratas\n${n.err.slice(0, 15).map(x => `- (${x.jumlah}x) ${x.jenis || ''} ${x.nama || ''}: ${String(x.pesan || '').slice(0, 200)}`).join('\n') || '- tidak ada'}\n` +
+      `\n## Error yang perlu diperbaiki\n${n.err.filter(x => !p154Wajar_(x)).slice(0, 15).map(x => `- (${x.jumlah}x) ${x.jenis || ''} ${x.nama || ''}: ${String(x.pesan || '').slice(0, 200)}`).join('\n') || '- tidak ada'}\n` +
+      `\n## Bukan bug (validasi, sesi, langganan, fitur belum diaktifkan)\n${n.err.filter(p154Wajar_).slice(0, 15).map(x => `- (${x.jumlah}x) ${x.jenis || ''} ${x.nama || ''}: ${String(x.pesan || '').slice(0, 160)} - ${p154Wajar_(x)}`).join('\n') || '- tidak ada'}\n` + // v2026.10.175
       `\n## Browser ini\n- Macet tercatat: ${lokal.macetTercatat} · timer ditahan browser (bukan macet): ${lokal.timerDitahanBrowser}\n\n## Permintaan untuk Claude\n${data.permintaanUntukClaude}\n`;
     tipe = 'text/markdown';
   }
@@ -113338,7 +113349,7 @@ function p153Gambar_() {
   const maksAktif = Math.max(1, ...(d.pengguna || []).map(u => Number(u.aksi) || 0));
   const panel = (judul, isi, o) => `<section class="p153-k${o && o.lebar ? ' lebar' : ''}"${o && o.id ? ` id="${o.id}"` : ''}><h3>${judul}${o && o.ket ? `<small>${o.ket}</small>` : ''}</h3>${isi}</section>`;
   v.innerHTML = `<div class="p153s p152s">
-    <header class="kepala"><div><h2>Kesehatan Sistem</h2><small>${p149E(P153.dari)} s/d ${p149E(P153.sampai)} · ${p152Fmt_(n.nToko)} toko · database ${p153N_(Math.round(dbMB))} MB</small></div>
+    <header class="kepala"><div><h2>Kesehatan Sistem</h2><small>${p149E(P153.dari)} s/d ${p149E(P153.sampai)} · ${n.kOk ? p152Fmt_(n.nToko) + ' toko' : '<span title="' + p149E(n.kErr || 'saas_kesehatan gagal') + '">jumlah toko belum terbaca</span>'} · database ${p153N_(Math.round(dbMB))} MB</small></div>
       <div class="aksi"><button type="button" class="web-btn-secondary" onclick="p152Laporan_('md')" title="Laporan kesehatan siap dilampirkan ke Claude">Unduh .md</button><button type="button" class="web-btn-primary" onclick="p152Laporan_('json')">Unduh .json</button></div></header>
     <div class="p153-filter">${chip}<input type="date" id="p153-dari" value="${P153.dari}" aria-label="Dari tanggal"><span class="sd">s/d</span><input type="date" id="p153-sampai" value="${P153.sampai}" aria-label="Sampai tanggal"><button type="button" class="p153-chip" onclick="p153SehatBuka(true)">Muat ulang</button><span class="p153-st"></span></div>
     ${!n.aOk ? `<p class="p152s-galat">Statistik belum terbaca: ${p149E(n.aErr || '-')}</p>` : ''}
@@ -113367,7 +113378,7 @@ function p153Gambar_() {
     </div>
     <div class="p153-dua">
       ${panel('Menu paling sering dipakai', p153Hbar_((d.menu || []).slice(0, 12), { label: r => p153Hal_(r.nama), nilai: r => r.jumlah, warna: () => 'var(--p153-c1)', teks: r => p153N_(r.jumlah), tip: r => `${(d.judul && d.judul[r.nama]) || r.nama}: ${p153N_(r.jumlah)} kunjungan, rata dipakai ${p153Ms_(r.rata_ms)}` }), { ket: 'kunjungan' })}
-      ${panel('Error terbanyak', `<div class="p153-err">${p153Donat_(kompTop, p153N_(kompArr.reduce((s, x) => s + x[1], 0)), 'kejadian')}</div>` + p153Hbar_((d.error || []).filter(r => r.jenis !== 'form_batal').slice(0, 10), { label: r => `<span class="tag">${p149E(JENIS[r.jenis] || r.jenis)}</span>${p149E(r.nama)}<small>${p149E(String(r.pesan || '').slice(0, 110))}</small>`, nilai: r => r.jumlah, warna: () => 'var(--p153-gagal)', teks: r => p153N_(r.jumlah), tip: r => `${r.nama}: ${r.pesan || ''}` }, ), { ket: 'jumlah kejadian' })}
+      ${panel('Error terbanyak', `<div class="p153-err">${p153Donat_(kompTop, p153N_(kompArr.reduce((s, x) => s + x[1], 0)), 'kejadian')}</div>` + p153Hbar_((d.error || []).filter(r => r.jenis !== 'form_batal').slice(0, 10), { label: r => `<span class="tag">${p149E(JENIS[r.jenis] || r.jenis)}</span>${typeof p154Wajar_ === 'function' && p154Wajar_(r) ? '<span class="tag wajar" title="' + p149E(p154Wajar_(r)) + '">bukan bug</span>' : ''}${p149E(r.nama)}<small>${p149E(String(r.pesan || '').slice(0, 110))}</small>`, nilai: r => r.jumlah, warna: () => 'var(--p153-gagal)', teks: r => p153N_(r.jumlah), tip: r => `${r.nama}: ${r.pesan || ''}` }, ), { ket: 'jumlah kejadian' })}
     </div>
     ${panel('Pengguna', `<div class="p153-peng"><div>${p153Donat_([{ nama: 'HP', n: per.HP, warna: 'var(--p153-c1)' }, { nama: 'Laptop/PC', n: per['Laptop/PC'], warna: 'var(--p153-c2)' }, { nama: 'Tablet', n: per.Tablet, warna: 'var(--p153-c3)' }], p153N_((d.pengguna || []).filter(u => u.email).length), 'pengguna')}</div><div class="gulir">` + p153Tabel_([
       { j: 'Pengguna', f: r => r.email ? `<b>${p149E(r.nama || r.email)}</b><small>${p149E(r.email)}</small>` : '<small>(belum login)</small>' },
@@ -113439,7 +113450,7 @@ function p153PaketAi_(r) {
   const ringkas = { rentang: { dari: P153.dari, sampai: P153.sampai }, kesehatan: { kapasitas: n.kap, peran: n.peran.map(p => ({ peran: p.peran, status: p.st, angka: Object.fromEntries(p.angka) })) }, kartu: d.kartu, judul_halaman: d.judul,
     menu: d.menu, aksi_lambat: d.aksiLambat, aksi_sering: d.aksiSering, muat_halaman: d.muat, error: d.error, jam: d.jam, pengguna: d.pengguna, klik: d.klik, cari: d.cari, filter: d.filter, form_batal: d.formBatal, macet: d.macet, ukur: d.ukur, per_hari: d.perHari, ringkasan_harian_lengkap: r && r.harian };
   return '# Paket Analisa - synctoko.id (Kesehatan Sistem & Statistik Pengguna)\n\n' +
-    'Rentang: **' + P153.dari + ' s/d ' + P153.sampai + '** (WIB) · versi ' + (typeof VERSI !== 'undefined' ? VERSI : '') + ' · diunduh ' + new Date().toLocaleString('id-ID') + '\n\n## Prompt untuk Claude\n\n' +
+    'Rentang: **' + P153.dari + ' s/d ' + P153.sampai + '** (WIB) · versi ' + ((window.omxAnalitik && omxAnalitik.versi) || '') + ' · diunduh ' + new Date().toLocaleString('id-ID') + '\n\n## Prompt untuk Claude\n\n' +
     'Kamu adalah analis UX, QA, Load Tester, SRE & Pentester senior untuk synctoko.id: SaaS ERP satu-halaman untuk penjual marketplace (staf gudang scan resi via HP, admin penjualan, keuangan, Owner). Backend Supabase Edge Function, frontend GitHub Pages. Target 10.000 pengguna.\n\n' +
     'Arti kolom: `jumlah` = banyak kejadian, `p50_ms` = median durasi, `p95_ms` = 95% kejadian lebih cepat dari ini, `server_p50_ms` vs `jaringan_p50_ms` = waktu proses server vs waktu internet, `gagal` = aksi gagal, jenis `muat` = klik menu sampai data tampil, `form_batal` = form diisi lalu ditutup tanpa disimpan, `macet` = layar membeku ≥200 ms, `klik_marah` = tombol diklik 3x+ dalam 1 detik.\n\n' +
     'Tolong:\n1. Ringkas kesehatan aplikasi dalam 5 kalimat (angka utama + tren).\n2. Daftar 10 masalah terbesar urut dampak (frekuensi × keparahan): bukti angka, siapa yang terdampak, dugaan penyebab (server / jaringan / desain layar / error), tingkat keyakinan.\n3. Kebiasaan pengguna: menu & jam tersibuk, alur berulang, fitur jarang dipakai, beda HP vs laptop dan antar role.\n4. Usulan perbaikan berprioritas (tabel P1/P2/P3, perbaikan, dampak dalam angka, usaha kecil/sedang/besar, metrik bukti berhasil).\n5. Kapan perlu menambah kapasitas server/database.\n6. Data tambahan yang perlu direkam.\nJangan mengarang angka; tandai dugaan sebagai dugaan. Jawab dalam Bahasa Indonesia.\n\n## Data ringkasan (JSON)\n\n```json\n' + JSON.stringify(ringkas, null, 1) + '\n```\n';
@@ -113472,6 +113483,30 @@ async function p153Unduh_(jenis, tombol) {
     }
   } catch (e) { tulis('Gagal: ' + e.message); }
   finally { if (tombol) tombol.disabled = false; }
+}
+</script>
+<style id="p154-css">
+/* ===== PAKET 154 (v2026.10.175) ===== */
+/* ===== PAKET 154 (v2026.10.175): tindak lanjut laporan kesehatan 12 Des ===== */
+.p154-keluar { opacity: .35; pointer-events: none; transition: opacity .12s ease; }
+.p153-hb .tag.wajar, .p153-t .tag.wajar { background: #E7F6EC; color: #1F7A45; }
+</style>
+<script id="p154-js">
+/* ===== PAKET 153 (v2026.10.174) ===== */
+/* ===== PAKET 154 (v2026.10.175): tindak lanjut laporan kesehatan 12 Des ===== */
+// Permintaan latar (dipanggil otomatis, bukan klik pengguna) - tidak dikirim bila belum ada sesi login.
+var P154_LATAR_ = typeof P154_LATAR_ !== 'undefined' ? P154_LATAR_ : { lihat_logo: 1, p57_kamus: 1, p112_log_lambat: 1, semua_saran_ai: 1, cek_antrian_ai: 1, hitung_menu: 1, p86_beranda_hp: 1, cek_p100_perlu_kirim: 1, lihat_sku_marketplace_terhubung: 1, lihat_sku_supplier_terhubung: 1 };
+// Error yang BUKAN bug: dikembalikan alasan singkat (dipakai Kesehatan Sistem & laporan untuk Claude); '' = perlu diperbaiki.
+function p154Wajar_(x) {
+  const t = String((x && x.pesan) || '') + ' ' + String((x && x.nama) || '');
+  if (x && x.jenis === 'form_batal') return 'pengguna menutup form';
+  if (/Sesi login berakhir|Belum masuk/i.test(t)) return 'sesi habis - pengguna diminta masuk ulang';
+  if (/sudah discan sebelumnya|Resi sudah discan/i.test(t)) return 'validasi scan dobel (sengaja ditolak)';
+  if (/belum punya No Resi/i.test(t)) return 'validasi: pesanan belum punya resi';
+  if (/Pembayaran online belum aktif|Pilih paket langganan|Masuk dengan Facebook belum diaktifkan/i.test(t)) return 'fitur/langganan belum diaktifkan';
+  if (/sedang nonaktif/i.test(t)) return 'akun staf dinonaktifkan Owner';
+  if (/Server masih menyelesaikan proses lain/i.test(t)) return 'antre otomatis - resi dikirim ulang sendiri';
+  return '';
 }
 </script>
 </body>
