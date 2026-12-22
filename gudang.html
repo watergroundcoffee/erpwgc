@@ -1,0 +1,1487 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>synctoko Gudang</title>
+<meta name="theme-color" content="#F7F5F1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="synctoko Gudang">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<script>/* kode toko dari link Owner (?t=<kode>) disimpan sama seperti index.html (p133-toko), lalu dibuang dari alamat */(function(){try{var q=new URLSearchParams(location.search),k=q.get('t');if(k&&/^[a-z0-9-]{3,40}$/.test(k)){var a=null;try{a=JSON.parse(localStorage.getItem('gd_toko')||'null')}catch(e){}if(!a||a.kode!==k)localStorage.setItem('gd_toko',JSON.stringify({kode:k,nama:'',utama:false}));q.delete('t');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q.toString():'')+location.hash)}}catch(e){}})();</script>
+<script>/* tema dipasang sebelum halaman digambar: gd_tema = auto (bawaan, ikut HP) | terang | gelap */(function(){try{var t=localStorage.getItem('gd_tema')||'auto',g=t==='gelap'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.setAttribute('data-tema',g?'gelap':'terang');var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',g?'#111512':'#F7F5F1')}catch(e){}})();</script>
+<link rel="manifest" href="manifest-pwa-gudang.json?v=183">
+<link rel="icon" href="favicon-synctoko-64.png">
+<link rel="apple-touch-icon" href="apple-touch-icon-gudang.png">
+<link rel="preconnect" href="https://cjqkllvcagrokswcesyp.supabase.co" crossorigin>
+<!--
+  synctoko Gudang · v2026.10.183 (Paket 162) · DN-261218-100931-857
+  Aplikasi HP gudang yang BERDIRI SENDIRI (terpisah dari index.html / Owner Dashboard):
+  Beranda · Scan keluar / masuk / pending · Daftar resi · Memo & checklist & pesanan manual (modul lengkap dimuat saat dibuka).
+  Satu mesin scan: 1 pintu masuk (gdTerima), kunci kode kembar 1,5 dtk, hasil selalu milik scan TERAKHIR (nomor urut),
+  kirim berurutan (antrean tersimpan di HP bila sinyal putus).
+-->
+<style>
+:root {
+  --bg: #F7F5F1; --kartu: #fff; --garis: #E7E3DC; --teks: #1F2A22; --redup: #5F675F; --sage: #3D5539; --sage-2: #4E6948;
+  --hijau: #2F7D4C; --terakota: #A4512E; --terakota-2: #B4532C; --kuning: #E0B03F; --merah: #C0392B; --ungu: #7C5CD6; --biru: #3E7CC4;
+  --r: 16px; --bayang: 0 1px 2px rgba(28, 36, 30, .05);
+  --garis-2: #F0EDE7; --garis-3: #D9D5CD; --abu: #F3F1EC; --samar: #6E766E; --teks-2: #3F4740; --tombol: #3D5539; --logo-sync: #14432F; --luar: #ECE9E3;
+  --atas: rgba(247, 245, 241, .94); --nav-bg: rgba(255, 255, 255, .96); --hero-bg: linear-gradient(135deg, #EAF2E5, #F7FAF4); --hero-garis: #CFDCC9; --hero-angka: #1F3A2A; --hero-ket: #557050;
+  --skel-1: #EEEAE3; --skel-2: #F6F3EE; --ok-bg: #F5FBF6; --ok-t: #22633B; --ok-g: #9BC8A9; --dup-bg: #FFFBEF; --dup-t: #7A4F0A; --dup-g: #EBC66B;
+  --err-bg: #FFF6F5; --err-t: #9B2C21; --err-g: #E6A39B; --info-bg: #FFF8F4; --info-t: #8F3E22; --info-g: #E9B49E; --masuk-t: #B04A2E; --pending-t: #8A5A0C; --tirai: rgba(28, 25, 22, .38);
+  --bn-bg: linear-gradient(100deg, #FBF1E6 0%, #F8E9DA 60%, #F6E2CF 100%); --bn-garis: #EEDCC8; --bn-chip: rgba(255, 255, 255, .7); --bn-chip-garis: #E8D3BD; --bn-lingkar: rgba(240, 196, 160, .45);
+  --ease: cubic-bezier(.22, 1, .36, 1);
+  --aman-bawah: env(safe-area-inset-bottom, 0px);
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-text-size-adjust: 100%; color-scheme: light;
+}
+/* tema gelap - warna disusun ulang (bukan dibalik) supaya teks tetap mudah dibaca: kontras teks >= 4.5:1 */
+html[data-tema="gelap"] {
+  color-scheme: dark;
+  --bg: #111512; --kartu: #1A201B; --garis: #2B342C; --garis-2: #232A24; --garis-3: #3D483E; --abu: #232A24; --teks: #E9EEE7; --teks-2: #CBD3C9; --redup: #A9B4A8; --samar: #8D988C;
+  --sage: #AFCBA5; --sage-2: #94B587; --tombol: #4E6948; --hijau: #5FBF84; --terakota: #E08A5F; --logo-sync: #8FD3AE; --luar: #0B0E0C; --bayang: 0 1px 2px rgba(0, 0, 0, .4);
+  --atas: rgba(17, 21, 18, .9); --nav-bg: rgba(24, 29, 25, .96); --hero-bg: linear-gradient(135deg, #1D2C1F, #172019); --hero-garis: #2F4631; --hero-angka: #E6F2DF; --hero-ket: #A9C79E;
+  --skel-1: #222923; --skel-2: #2D352E; --ok-bg: #14271A; --ok-t: #95DDAE; --ok-g: #2F6B45; --dup-bg: #2A2312; --dup-t: #F3D27E; --dup-g: #6E5C24;
+  --err-bg: #2D1715; --err-t: #F5ADA3; --err-g: #7C3B33; --info-bg: #2B1C14; --info-t: #F4B593; --info-g: #7B4B33; --masuk-t: #F0A285; --pending-t: #EFC766; --tirai: rgba(0, 0, 0, .6);
+  --bn-bg: linear-gradient(100deg, #1E2620 0%, #252A22 60%, #2C2A22 100%); --bn-garis: #2F3A31; --bn-chip: rgba(255, 255, 255, .05); --bn-chip-garis: #3A453B; --bn-lingkar: rgba(238, 154, 112, .12);
+}
+html[data-tema="gelap"] .lampu { box-shadow: 0 0 0 4px rgba(34, 163, 90, .25); }
+html[data-tema="gelap"] .hero .rel { background: rgba(169, 199, 158, .16); }
+html[data-tema="gelap"] .toast { background: #2A332B; border: 1px solid #3D483E; }
+html[data-tema="gelap"] .nav .scan-btn { box-shadow: 0 10px 22px -8px rgba(0, 0, 0, .7), 0 0 0 5px var(--kartu); }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; background: var(--bg); color: var(--teks); }
+body { min-height: 100vh; min-height: 100dvh; overscroll-behavior-y: contain; font-variant-numeric: tabular-nums; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:not(:disabled):active { transform: scale(.97); }
+[hidden] { display: none !important; }
+#app { max-width: 520px; margin: 0 auto; min-height: 100vh; min-height: 100dvh; background: var(--bg); position: relative; padding-bottom: calc(112px + var(--aman-bawah)); }
+@media (min-width: 560px) { body { background: var(--luar); } #app { box-shadow: 0 0 0 1px rgba(28, 25, 22, .08), 0 18px 48px -24px rgba(28, 25, 22, .25); } }
+
+/* ---------- header ---------- */
+.atas { position: sticky; top: 0; z-index: 50; display: grid; grid-template-columns: 1fr auto auto auto; align-items: center; gap: 8px; padding: calc(8px + env(safe-area-inset-top, 0px)) 16px 10px; background: var(--atas); border-bottom: 1px solid var(--garis); -webkit-backdrop-filter: saturate(1.2) blur(8px); backdrop-filter: saturate(1.2) blur(8px); }
+.logo { display: inline-flex; align-items: center; gap: .32em; font-size: 20px; line-height: 1; border: 0; background: none; padding: 0; white-space: nowrap; }
+.logo img { width: 1.5em; height: 1.5em; display: block; }
+.logo .wm { display: inline-flex; align-items: baseline; letter-spacing: -.02em; }
+.logo .wm b { font: 800 1em/1 "Plus Jakarta Sans", Inter, sans-serif; color: var(--logo-sync); }
+.logo .wm i { font: 800 1em/1 Nunito, "Plus Jakarta Sans", sans-serif; font-style: normal; color: #D4501E; letter-spacing: -.01em; }
+.logo .wm small { font-size: .6em; font-weight: 800; margin-left: .04em; color: var(--teks); }
+.merek { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.jam { font-size: 11px; line-height: 1.2; color: var(--redup); white-space: nowrap; padding-left: calc(1.5em * 20 / 11 + .32em * 20 / 11); font-variant-numeric: tabular-nums; }
+.akun { display: inline-flex; align-items: center; gap: 6px; max-width: 132px; height: 34px; padding: 0 10px 0 8px; border: 1px solid var(--garis); border-radius: 999px; background: var(--kartu); font-size: 13px; font-weight: 650; box-shadow: var(--bayang); }
+.akun svg { width: 16px; height: 16px; flex: none; color: var(--redup); }
+.akun span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.akun::after { content: ''; width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; border-top: 5px solid var(--redup); flex: none; }
+.lampu { width: 12px; height: 12px; border-radius: 50%; background: #22A35A; box-shadow: 0 0 0 4px rgba(34, 163, 90, .16); margin: 0 2px; }
+.lampu.sibuk { background: var(--kuning); box-shadow: 0 0 0 4px rgba(224, 176, 63, .2); }
+.lampu.mati { background: var(--merah); box-shadow: 0 0 0 4px rgba(192, 57, 43, .16); }
+.menu-akun { position: absolute; right: 12px; top: calc(56px + env(safe-area-inset-top, 0px)); z-index: 60; width: 236px; background: var(--kartu); border: 1px solid var(--garis); border-radius: 14px; box-shadow: 0 2px 4px rgba(28, 25, 22, .05), 0 16px 36px -14px rgba(28, 25, 22, .3); padding: 6px; transform-origin: top right; animation: pop .16s var(--ease) both; }
+.menu-akun .id { padding: 8px 10px 10px; border-bottom: 1px solid var(--garis); margin-bottom: 4px; }
+.menu-akun .id b { display: block; font-size: 14px; } .menu-akun .id small { color: var(--redup); font-size: 12px; }
+.menu-akun button { display: flex; width: 100%; align-items: center; gap: 10px; border: 0; background: none; padding: 10px; border-radius: 10px; font-size: 14px; text-align: left; }
+.menu-akun button:hover { background: var(--abu); }
+.menu-akun button svg { width: 18px; height: 18px; color: var(--redup); }
+@keyframes pop { from { opacity: 0; transform: scale(.96) translateY(-4px); } }
+
+/* ---------- beranda ---------- */
+.layar { padding: 14px 14px 8px; }
+.salam { margin: 2px 0 12px; } .salam small { display: block; font-size: 11.5px; color: var(--redup); } .salam b { display: block; margin-top: 2px; font-size: 20px; font-weight: 750; letter-spacing: -.2px; }
+.hero { display: block; width: 100%; text-align: left; padding: 15px 16px; border: 1px solid var(--hero-garis); border-radius: 18px; background: var(--hero-bg); box-shadow: 0 10px 24px -18px rgba(62, 90, 55, .6); }
+.hero .lbl { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 650; color: var(--sage); }
+.hero .lbl span:last-child { color: var(--terakota); font-weight: 700; }
+.hero .angka { display: flex; align-items: baseline; gap: 8px; margin: 6px 0 10px; }
+.hero .angka b { font-size: 34px; line-height: 1; font-weight: 800; letter-spacing: -.68px; color: var(--hero-angka); }
+.hero .angka span { font-size: 13px; color: var(--sage-2); }
+.hero .rel { height: 7px; border-radius: 99px; background: rgba(78, 105, 72, .14); overflow: hidden; }
+.hero .rel i { display: block; height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, #4E6948, #7FA371); transform-origin: left; transition: width .5s var(--ease); }
+.hero .ket { margin-top: 8px; font-size: 12px; color: var(--hero-ket); }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.tile { display: flex; flex-direction: column; justify-content: space-between; min-height: 66px; padding: 12px 13px; text-align: left; background: var(--kartu); border: 1px solid var(--garis); border-radius: var(--r); box-shadow: var(--bayang); }
+.tile .t { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--redup); }
+.tile .t i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.tile b { font-size: 24px; font-weight: 800; line-height: 1.1; } .tile b small { margin-left: 3px; font-size: 11px; font-weight: 600; color: var(--redup); }
+.judul-kecil { margin: 16px 0 10px; font-size: 12px; font-weight: 700; letter-spacing: .72px; text-transform: uppercase; color: var(--redup); }
+.tugas { background: var(--kartu); border: 1px solid var(--garis); border-radius: var(--r); box-shadow: var(--bayang); overflow: hidden; }
+.tugas button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 58px; padding: 13px 14px; border: 0; border-bottom: 1px solid var(--garis-2); background: none; text-align: left; }
+.tugas button:last-child { border-bottom: 0; }
+.tugas .ik { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; flex: none; }
+.tugas .ik svg { width: 18px; height: 18px; }
+.tugas .tx { flex: 1; min-width: 0; } .tugas .tx b { display: block; font-size: 14px; font-weight: 650; } .tugas .tx small { display: block; font-size: 11.5px; color: var(--redup); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tugas .chev { color: var(--samar); font-size: 20px; line-height: 1; }
+.beres { padding: 18px; text-align: center; color: var(--redup); font-size: 13px; }
+.segar { margin: 10px 2px 0; font-size: 11px; color: var(--redup); text-align: center; }
+.skel { background: linear-gradient(90deg, var(--skel-1) 25%, var(--skel-2) 50%, var(--skel-1) 75%); background-size: 200% 100%; animation: kilau 1.3s linear infinite; border-radius: 8px; color: transparent !important; }
+@keyframes kilau { to { background-position: -200% 0; } }
+
+/* ---------- navigasi bawah ---------- */
+.nav { position: fixed; left: 50%; bottom: 0; z-index: 70; width: 100%; max-width: 520px; transform: translateX(-50%); display: flex; justify-content: space-around; align-items: flex-end; padding: 8px 6px max(14px, calc(8px + var(--aman-bawah))); background: var(--nav-bg); border-top: 1px solid var(--garis); box-shadow: 0 -8px 24px -18px rgba(28, 36, 30, .35); }
+.nav button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 54px; padding: 4px 0; border: 0; background: none; color: var(--sage); font-size: 10.5px; font-weight: 600; }
+.nav button svg { width: 23px; height: 23px; }
+.nav button.aktif { color: var(--teks); font-weight: 750; }
+.nav .scan-btn { width: 60px; height: 60px; margin-top: -30px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: linear-gradient(145deg, #D37D53, #B4532C); box-shadow: 0 10px 22px -8px rgba(186, 97, 59, .65), 0 0 0 5px var(--kartu); }
+.nav .scan-btn svg { width: 26px; height: 26px; }
+
+/* ---------- lembar bawah ---------- */
+.lembar { position: fixed; inset: 0; z-index: 90; }
+.lembar .tirai { position: absolute; inset: 0; background: var(--tirai); animation: pudar .2s linear both; }
+.lembar .isi { position: absolute; left: 50%; bottom: 0; width: 100%; max-width: 520px; transform: translateX(-50%); background: var(--kartu); border-radius: 22px 22px 0 0; padding: 8px 14px calc(18px + var(--aman-bawah)); box-shadow: 0 -12px 40px -18px rgba(28, 25, 22, .4); animation: naik .28s var(--ease) both; max-height: 86vh; overflow: auto; }
+.lembar .grip { width: 40px; height: 4px; border-radius: 4px; background: var(--garis-3); margin: 4px auto 10px; }
+.lembar h3 { margin: 4px 4px 12px; font-size: 16px; }
+.pilih { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px; margin-bottom: 8px; border: 1px solid var(--garis); border-radius: 14px; background: var(--kartu); text-align: left; }
+.pilih .ik { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; flex: none; }
+.pilih .ik svg { width: 20px; height: 20px; }
+.pilih b { display: block; font-size: 14.5px; } .pilih small { display: block; color: var(--redup); font-size: 12px; margin-top: 1px; }
+.pilih.keluar .ik { background: rgba(47, 125, 76, .12); color: var(--hijau); }
+.pilih.masuk .ik { background: rgba(224, 127, 99, .14); color: var(--masuk-t); }
+.pilih.pending .ik { background: rgba(224, 176, 63, .18); color: var(--pending-t); }
+.pilih.biasa .ik { background: var(--abu); color: var(--sage); }
+.lembar .ket-tutup { text-align: center; font-size: 11.5px; color: var(--samar); margin-top: 4px; }
+@keyframes naik { from { transform: translate(-50%, 100%); } to { transform: translate(-50%, 0); } }
+@keyframes pudar { from { opacity: 0; } }
+
+/* ---------- layar scan: SATU kartu (jendela kamera di atas, kotak resi, SCAN + kamera) ---------- */
+.bar-layar { display: flex; align-items: center; gap: 6px; margin: -2px 0 10px; }
+.kembali { width: 36px; height: 36px; border-radius: 11px; border: 0; background: none; color: var(--teks); display: grid; place-items: center; flex: none; margin-left: -6px; }
+.kembali svg { width: 20px; height: 20px; }
+.bar-layar h2 { margin: 0; font-size: 16px; font-weight: 800; letter-spacing: .4px; flex: 1; min-width: 0; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chip-alat { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px; border: 1px solid var(--garis); border-radius: 9px; background: var(--kartu); font-size: 12px; font-weight: 650; color: var(--teks); white-space: nowrap; flex: none; }
+.chip-alat svg { width: 14px; height: 14px; }
+.chip-alat.redup { color: var(--redup); }
+@media (max-width: 389px) { .chip-alat { padding: 0 8px; font-size: 11.5px; } #s-auto { font-size: 0; gap: 0; padding: 0 8px; } #s-auto svg { width: 15px; height: 15px; } #s-auto::after { content: '10s'; font-size: 11.5px; margin-left: 3px; } }
+.chip-alat[aria-pressed="true"] { border-color: #E0B03F; background: rgba(224, 176, 63, .16); color: var(--pending-t); }
+.kartu-scan { background: var(--kartu); border: 1px solid var(--garis); border-radius: 18px; box-shadow: var(--bayang); padding: 10px; margin-bottom: 12px; }
+.kamera { position: relative; aspect-ratio: 16 / 8.2; max-height: 220px; width: 100%; border-radius: 13px; overflow: hidden; background: #0E120F; margin-bottom: 10px; }
+.kamera video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.kamera .bingkai { position: absolute; inset: 14% 22%; pointer-events: none; }
+.kamera .bingkai i { position: absolute; width: 22px; height: 22px; border: 3px solid #fff; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .5)); }
+.kamera .bingkai i:nth-child(1) { left: 0; top: 0; border-right: 0; border-bottom: 0; border-top-left-radius: 9px; }
+.kamera .bingkai i:nth-child(2) { right: 0; top: 0; border-left: 0; border-bottom: 0; border-top-right-radius: 9px; }
+.kamera .bingkai i:nth-child(3) { left: 0; bottom: 0; border-right: 0; border-top: 0; border-bottom-left-radius: 9px; }
+.kamera .bingkai i:nth-child(4) { right: 0; bottom: 0; border-left: 0; border-top: 0; border-bottom-right-radius: 9px; }
+.kamera .garis { position: absolute; left: 8%; right: 8%; top: 50%; height: 2px; border-radius: 2px; background: rgba(255, 107, 61, .95); box-shadow: 0 0 10px rgba(255, 107, 61, .9); }
+.kamera .tutup-kam { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .88); color: #1F2A22; display: grid; place-items: center; }
+.kamera .tutup-kam svg { width: 14px; height: 14px; }
+.kamera .pesan-kam { position: absolute; inset: 0; display: grid; place-items: center; padding: 18px; text-align: center; color: #E9EEE8; font-size: 13px; background: #0E120F; }
+.kamera.kilat::after { content: ''; position: absolute; inset: 0; background: rgba(255, 255, 255, .5); animation: kilat .25s ease-out both; pointer-events: none; }
+@keyframes kilat { to { opacity: 0; } }
+.kotak-resi { position: relative; margin-bottom: 10px; }
+.kotak-resi input { width: 100%; height: 46px; padding: 0 44px 0 12px; border: 1px solid var(--garis-3); border-radius: 11px; background: var(--kartu); color: var(--teks); font-size: 15.5px; font-weight: 500; }
+.kotak-resi input::placeholder { color: var(--samar); }
+.kotak-resi input:focus { outline: 0; border-color: var(--sage-2); box-shadow: 0 0 0 3px rgba(78, 105, 72, .14); }
+.kotak-resi svg { position: absolute; right: 12px; top: 50%; width: 20px; height: 20px; transform: translateY(-50%); color: var(--redup); pointer-events: none; }
+.baris-tombol { display: flex; gap: 8px; }
+.tombol-scan { flex: 1; height: 48px; border: 0; border-radius: 11px; background: linear-gradient(180deg, #CF6A3E, #B4532C); color: #fff; font-size: 15.5px; font-weight: 800; letter-spacing: .5px; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 8px 16px -10px rgba(180, 83, 44, .9); }
+.tombol-scan svg { width: 19px; height: 19px; }
+.kam-btn { width: 48px; height: 48px; flex: none; border: 1.5px solid rgba(180, 83, 44, .45); border-radius: 11px; background: var(--kartu); display: grid; place-items: center; color: #B4532C; }
+html[data-tema="gelap"] .kam-btn { color: #EE9A70; border-color: rgba(238, 154, 112, .5); }
+.kam-btn svg { width: 22px; height: 22px; }
+.kam-btn[aria-pressed="true"] { background: #B4532C; border-color: #B4532C; color: #fff; }
+.kartu-list { background: var(--kartu); border: 1px solid var(--garis); border-radius: var(--r); box-shadow: var(--bayang); overflow: hidden; margin-bottom: 12px; }
+.kartu-list .kepala-l { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--garis-2); font-size: 13px; font-weight: 750; }
+.kartu-list .kepala-l .jdl { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.kartu-list .kepala-l .jdl i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+.kartu-list .kepala-l .jdl small { font-weight: 600; color: var(--redup); font-size: 12px; }
+.kartu-list .kepala-l button { width: 30px; height: 30px; border: 0; border-radius: 9px; background: none; color: var(--redup); display: grid; place-items: center; }
+.kartu-list .kepala-l button svg { width: 16px; height: 16px; }
+.kartu-list .baris { display: grid; grid-template-columns: 1fr auto; gap: 1px 8px; padding: 9px 12px; border-bottom: 1px solid var(--garis-2); align-items: center; }
+.kartu-list .baris:last-child { border-bottom: 0; }
+.kartu-list .baris code { font: 750 13.5px ui-monospace, SFMono-Regular, Menlo, monospace; word-break: break-all; }
+.kartu-list .baris small { grid-column: 1; color: var(--redup); font-size: 11.5px; }
+.kartu-list .baris .st { grid-row: 1 / span 2; grid-column: 2; }
+.kartu-list .lagi { padding: 8px 12px; font-size: 11.5px; color: var(--redup); text-align: center; }
+.hasil { border: 1.5px solid var(--garis); border-radius: 16px; background: var(--kartu); margin-bottom: 12px; box-shadow: var(--bayang); overflow: hidden; }
+.hasil.kosong { text-align: center; color: var(--redup); font-size: 13px; border-style: dashed; background: transparent; box-shadow: none; padding: 16px 14px; }
+.hasil .kepala { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-bottom: 1px solid var(--garis-2); }
+.hasil .lencana { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; flex: none; }
+.hasil .lencana svg { width: 13px; height: 13px; }
+.hasil .lencana .putar { width: 16px; height: 16px; border-width: 2px; }
+.hasil .status { flex: 1; min-width: 0; font-size: 12px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; }
+.hasil .ubah { width: 30px; height: 30px; margin: -4px -6px -4px 0; border: 0; border-radius: 8px; background: none; color: var(--redup); display: grid; place-items: center; }
+.hasil .ubah svg { width: 16px; height: 16px; }
+.hasil .isi { padding: 10px 12px 12px; }
+.hasil .resi { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.hasil .resi b { font: 800 22px/1.15 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: -.01em; word-break: break-all; margin-right: 2px; }
+.hasil .tag { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border: 1px solid var(--garis-3); border-radius: 6px; font-size: 11px; font-weight: 700; color: var(--teks-2); }
+.hasil .pesanan { margin-top: 3px; font-size: 12.5px; color: var(--redup); }
+.hasil .pesanan b { color: var(--teks); font-weight: 650; }
+.hasil .barang { margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--garis-2); display: grid; gap: 3px; }
+.hasil .barang div { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; font-weight: 600; }
+.hasil .barang div span:last-child { color: var(--redup); font-weight: 500; font-size: 12px; white-space: nowrap; }
+.hasil .meta { margin-top: 6px; font-size: 12px; color: var(--redup); }
+.hasil .aksi { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; }
+.hasil .aksi button, .hasil .aksi input { height: 40px; border-radius: 11px; font-size: 13.5px; }
+.hasil .aksi button { padding: 0 14px; border: 1px solid var(--garis); background: var(--kartu); font-weight: 650; }
+.hasil .aksi button.utama { border: 0; background: var(--tombol); color: #fff; }
+.hasil .aksi button.oranye { border: 0; background: var(--terakota-2); color: #fff; }
+.hasil .aksi input { flex: 1; min-width: 140px; padding: 0 12px; border: 1.5px solid var(--garis-3); background: var(--kartu); color: var(--teks); font: 600 14px ui-monospace, monospace; }
+.hasil.kirim .kepala, .hasil.antre .kepala { background: var(--abu); } .hasil.kirim .status, .hasil.antre .status { color: var(--redup); }
+.hasil.antre .lencana { background: #8C918C; color: #fff; }
+.hasil.ok { border-color: var(--ok-g); } .hasil.ok .kepala { background: var(--ok-bg); } .hasil.ok .lencana { background: var(--hijau); color: #fff; } .hasil.ok .status { color: var(--ok-t); }
+.hasil.dup { border-color: var(--dup-g); } .hasil.dup .kepala { background: var(--dup-bg); } .hasil.dup .lencana { background: var(--kuning); color: #fff; } .hasil.dup .status { color: var(--dup-t); }
+.hasil.err { border-color: var(--err-g); } .hasil.err .kepala { background: var(--err-bg); } .hasil.err .lencana { background: var(--merah); color: #fff; } .hasil.err .status { color: var(--err-t); }
+.hasil.info { border-color: var(--info-g); } .hasil.info .kepala { background: var(--info-bg); } .hasil.info .lencana { background: var(--terakota-2); color: #fff; } .hasil.info .status { color: var(--info-t); }
+.hasil.baru { animation: hasilMasuk .22s var(--ease) both; }
+@keyframes hasilMasuk { from { opacity: .4; transform: translateY(4px) scale(.995); } }
+.putar { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid rgba(106, 114, 106, .25); border-top-color: var(--redup); animation: putar .8s linear infinite; }
+@keyframes putar { to { transform: rotate(360deg); } }
+.centang path { stroke-dasharray: 30; stroke-dashoffset: 30; animation: gambar .38s .05s var(--ease) forwards; }
+@keyframes gambar { to { stroke-dashoffset: 0; } }
+.ringkas-sesi { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 10px; }
+.ringkas-sesi span { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px; border-radius: 999px; background: var(--kartu); border: 1px solid var(--garis); font-size: 12px; font-weight: 650; }
+.ringkas-sesi i { width: 7px; height: 7px; border-radius: 50%; }
+.st { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.st.ok { background: rgba(47, 125, 76, .12); color: var(--ok-t); } .st.dup { background: rgba(224, 176, 63, .2); color: var(--dup-t); }
+.st.err { background: rgba(192, 57, 43, .12); color: var(--err-t); } .st.kirim, .st.antre { background: var(--garis-2); color: var(--redup); } .st.info { background: rgba(186, 97, 59, .12); color: var(--info-t); }
+.st button { border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; padding: 0 0 0 6px; }
+
+/* ---------- daftar resi ---------- */
+.tab-seg { display: flex; gap: 6px; padding: 4px; background: var(--abu); border-radius: 14px; margin-bottom: 10px; }
+.tab-seg button { flex: 1; height: 36px; border: 0; border-radius: 10px; background: none; font-size: 13px; font-weight: 650; color: var(--redup); }
+.tab-seg button.aktif { background: var(--kartu); color: var(--teks); box-shadow: 0 1px 2px rgba(0, 0, 0, .06); }
+.chips { display: flex; gap: 6px; margin-bottom: 10px; overflow-x: auto; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chips button { flex: none; height: 32px; padding: 0 12px; border: 1px solid var(--garis); border-radius: 999px; background: var(--kartu); font-size: 12.5px; font-weight: 650; color: var(--redup); }
+.chips button.aktif { border-color: var(--tombol); background: var(--tombol); color: #fff; }
+.daftar { background: var(--kartu); border: 1px solid var(--garis); border-radius: var(--r); overflow: hidden; }
+.daftar-kosong { padding: 26px 16px; text-align: center; color: var(--redup); font-size: 13px; }
+.rc { position: relative; overflow: hidden; border-bottom: 1px solid var(--garis-2); touch-action: pan-y; }
+.rc:last-child { border-bottom: 0; }
+.rc .aksi-geser { position: absolute; inset: 0 0 0 auto; width: 96px; display: flex; }
+.rc .aksi-geser button { flex: 1; border: 0; background: var(--merah); color: #fff; font-size: 12.5px; font-weight: 700; display: grid; place-items: center; }
+.rc .depan { position: relative; z-index: 1; background: var(--kartu); padding: 11px 12px; display: grid; grid-template-columns: 1fr auto; gap: 3px 8px; transition: transform .26s var(--ease); }
+.rc.geser .depan { transition: none; }
+.rc .depan code { font: 650 13.5px ui-monospace, monospace; word-break: break-all; }
+.rc .depan small { color: var(--redup); font-size: 11.5px; }
+.rc .depan .kanan { text-align: right; }
+.rc.hapus { animation: lipat .3s var(--ease) forwards; }
+@keyframes lipat { to { opacity: 0; transform: scaleY(.6); max-height: 0; padding: 0; } }
+.pend { border-left: 3px solid var(--kuning); }
+.pend.lama { border-left-color: var(--merah); }
+
+/* ---------- modul lengkap (memo, checklist, pesanan manual) ---------- */
+.modul { position: fixed; inset: 0; z-index: 120; background: var(--bg); display: flex; flex-direction: column; }
+.modul .bar-modul { display: flex; align-items: center; gap: 10px; padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 8px; background: var(--atas); border-bottom: 1px solid var(--garis); }
+.modul .bar-modul b { flex: 1; font-size: 15px; }
+.modul iframe { flex: 1; width: 100%; border: 0; background: var(--bg); }
+.modul .muat { position: absolute; inset: 56px 0 0; display: grid; place-content: center; gap: 12px; justify-items: center; color: var(--redup); font-size: 13px; background: var(--bg); }
+.modul .muat .putar { width: 28px; height: 28px; }
+.modul .muat button { margin-top: 4px; height: 36px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--garis); background: var(--kartu); font-weight: 650; }
+
+/* ---------- toast ---------- */
+.toast-wadah { position: fixed; left: 50%; bottom: calc(108px + var(--aman-bawah)); transform: translateX(-50%); z-index: 200; width: min(92vw, 440px); display: grid; gap: 6px; pointer-events: none; }
+.toast { pointer-events: auto; padding: 11px 14px; border-radius: 12px; background: #1F2A22; color: #fff; font-size: 13px; box-shadow: 0 10px 28px -12px rgba(0, 0, 0, .5); animation: naikToast .22s var(--ease) both; }
+.toast.err { background: #8E2A20; } .toast.peringatan { background: #7A4F0A; }
+@keyframes naikToast { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
+
+@media (max-width: 389px) { .atas { gap: 6px; padding-left: 12px; padding-right: 12px; } .logo { font-size: 18px; } .akun { max-width: 124px; padding: 0 8px 0 7px; } .jam { font-size: 10.5px; padding-left: calc(1.5em * 18 / 10.5 + .32em * 18 / 10.5); } .menu-akun, .panel-tema { right: 8px; } }
+@media (max-width: 339px) { .jam { display: none; } }
+/* ---------- detail resi (ketuk resi) ---------- */
+[data-aksi="detail"] { cursor: pointer; }
+.kartu-list .baris[data-aksi="detail"]:active, .rc .depan[data-aksi="detail"]:active { background: var(--abu); }
+.hasil .ringkas[data-aksi="detail"] { margin: -4px -6px; padding: 4px 6px; border-radius: 10px; }
+.hasil .ringkas[data-aksi="detail"]:active { background: var(--abu); }
+.det-kepala { display: flex; align-items: center; gap: 8px; margin: 2px 2px 12px; }
+.det-kepala code { flex: 1; min-width: 0; font: 800 18px ui-monospace, SFMono-Regular, Menlo, monospace; word-break: break-all; }
+.det-salin { height: 32px; padding: 0 12px; border: 1px solid var(--garis); border-radius: 9px; background: var(--kartu); font-size: 12.5px; font-weight: 650; }
+.det-info { display: grid; grid-template-columns: auto 1fr; gap: 7px 14px; padding: 12px; border-radius: 12px; background: var(--abu); font-size: 13.5px; }
+.det-info span { color: var(--redup); } .det-info b { font-weight: 650; word-break: break-word; }
+.det-barang { margin-top: 10px; border: 1px solid var(--garis); border-radius: 12px; overflow: hidden; }
+.det-barang div { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--garis-2); font-size: 14px; }
+.det-barang div:last-child { border-bottom: 0; }
+.det-barang small { display: block; color: var(--redup); font-size: 11.5px; } .det-barang b { white-space: nowrap; }
+.det-kosong { margin: 10px 2px; font-size: 13.5px; color: var(--redup); line-height: 1.5; text-align: center; }
+.det-tombol { width: 100%; height: 44px; margin-top: 6px; border: 0; border-radius: 12px; background: var(--tombol); color: #fff; font-weight: 700; }
+.det-hub { display: flex; gap: 8px; } .det-hub input { flex: 1; min-width: 0; height: 46px; padding: 0 12px; border: 1px solid var(--garis-3); border-radius: 11px; background: var(--kartu); color: var(--teks); font: 600 15px ui-monospace, monospace; }
+.det-hub button { height: 46px; padding: 0 14px; border: 0; border-radius: 11px; background: var(--tombol); color: #fff; font-weight: 700; }
+.det-pesan { min-height: 18px; margin-top: 8px; font-size: 13px; color: var(--redup); }
+/* ---------- Lainnya > Pasang aplikasi (PWA) ---------- */
+.pwa-saran { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 10px 6px 10px 12px; border: 1px dashed var(--garis-3); border-radius: 14px; background: var(--kartu); }
+.pwa-saran .ik { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: rgba(180, 83, 44, .1); color: #B4532C; flex: none; }
+html[data-tema="gelap"] .pwa-saran .ik { color: #EE9A70; }
+.pwa-saran .tx { flex: 1; min-width: 0; border: 0; background: none; text-align: left; padding: 0; }
+.pwa-saran .tx b { display: block; font-size: 13.5px; } .pwa-saran .tx small { display: block; font-size: 11.5px; color: var(--redup); }
+.pwa-saran .x { width: 32px; height: 32px; border: 0; background: none; color: var(--samar); font-size: 20px; line-height: 1; }
+.pwa-kepala { display: flex; align-items: center; gap: 12px; margin: 2px 2px 14px; }
+.pwa-kepala img { border-radius: 14px; box-shadow: 0 4px 12px -6px rgba(0, 0, 0, .35); }
+.pwa-kepala h3 { margin: 0 0 2px; font-size: 16px; } .pwa-kepala small { color: var(--redup); font-size: 12px; }
+.pwa-tombol { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 50px; border: 0; border-radius: 14px; background: linear-gradient(180deg, #CF6A3E, #B4532C); color: #fff; font-size: 15.5px; font-weight: 800; text-decoration: none; box-shadow: 0 8px 16px -10px rgba(180, 83, 44, .9); }
+.pwa-tombol svg { width: 20px; height: 20px; }
+.pwa-kecil { margin: 8px 2px 0; font-size: 12px; color: var(--redup); text-align: center; }
+.pwa-br { font-size: 13px; font-weight: 750; margin: 0 2px 6px; color: var(--sage); }
+.pwa-ol { margin: 0; padding: 10px 12px 10px 32px; border-radius: 12px; background: var(--abu); font-size: 13.5px; line-height: 1.55; }
+.pwa-ol li + li { margin-top: 4px; }
+.pwa-ok, .pwa-peringatan { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border-radius: 12px; margin-bottom: 10px; }
+.pwa-ok { background: var(--ok-bg); border: 1px solid var(--ok-g); color: var(--ok-t); } .pwa-ok svg { width: 20px; height: 20px; flex: none; }
+.pwa-peringatan { flex-direction: column; gap: 2px; background: var(--dup-bg); border: 1px solid var(--dup-g); color: var(--dup-t); }
+.pwa-ok b, .pwa-peringatan b { display: block; font-size: 14px; } .pwa-ok small, .pwa-peringatan small { display: block; font-size: 12.5px; color: var(--teks-2); }
+.pwa-untung { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.pwa-untung span { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 9px; border-radius: 999px; background: var(--abu); font-size: 11.5px; font-weight: 650; color: var(--teks-2); }
+.pwa-untung svg { width: 12px; height: 12px; color: var(--hijau); }
+.pwa-untung svg path { stroke-dashoffset: 0; animation: none; }
+.pwa-lain { border: 1px solid var(--garis); border-radius: 12px; margin-bottom: 6px; background: var(--kartu); }
+.pwa-lain summary { padding: 10px 12px; font-size: 13.5px; font-weight: 650; cursor: pointer; list-style: none; display: flex; justify-content: space-between; }
+.pwa-lain summary::after { content: '›'; color: var(--samar); transition: transform .18s; } .pwa-lain[open] summary::after { transform: rotate(90deg); }
+.pwa-lain .pwa-ol { margin: 0 8px 8px; }
+.pwa-bagi { display: flex; gap: 8px; margin-top: 10px; }
+.pwa-bagi button { flex: 1; height: 42px; border: 1px solid var(--garis); border-radius: 12px; background: var(--kartu); font-weight: 650; }
+/* ---------- tema: Otomatis (ikut HP) · Terang · Gelap ---------- */
+.tema-btn { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--garis); background: var(--kartu); color: var(--teks); display: grid; place-items: center; box-shadow: var(--bayang); padding: 0; }
+.tema-btn svg { width: 17px; height: 17px; }
+.panel-tema { position: absolute; right: 12px; top: calc(56px + env(safe-area-inset-top, 0px)); z-index: 60; width: 264px; padding: 12px; background: var(--kartu); border: 1px solid var(--garis); border-radius: 16px; box-shadow: 0 2px 4px rgba(0, 0, 0, .06), 0 18px 40px -16px rgba(0, 0, 0, .4); transform-origin: top right; animation: pop .16s var(--ease) both; }
+.panel-tema b { display: block; font-size: 13.5px; margin: 0 2px 10px; }
+.seg-tema { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 12px; background: var(--abu); }
+.seg-tema button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; border: 0; border-radius: 9px; background: none; color: var(--redup); font-size: 12px; font-weight: 650; }
+.seg-tema button svg { width: 18px; height: 18px; }
+.seg-tema button[aria-checked="true"] { background: var(--kartu); color: var(--teks); box-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
+.panel-tema small { display: block; margin: 9px 2px 0; color: var(--redup); font-size: 11.5px; line-height: 1.4; }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-new(root) { animation: sapuTema .5s cubic-bezier(.65, 0, .35, 1) both; }
+@keyframes sapuTema { from { clip-path: circle(0 at var(--sx, 90%) var(--sy, 24px)); } to { clip-path: circle(var(--sr, 150vmax) at var(--sx, 90%) var(--sy, 24px)); } }
+@media (prefers-reduced-motion: reduce) { ::view-transition-new(root) { animation: none; } }
+/* ===================== Paket 164 · gaya mockup Gemini (banner Budi, akun + Online, layar Memo) ===================== */
+.atas { grid-template-columns: 1fr auto auto; padding-top: calc(10px + env(safe-area-inset-top, 0px)); padding-bottom: 10px; }
+.logo { font-size: 22px; } .jam { font-size: 11.5px; }
+.akun2 { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; min-width: 0; }
+.akun2 .akun { height: auto; padding: 2px 2px 2px 0; border: 0; background: none; box-shadow: none; max-width: 170px; font-size: 13.5px; font-weight: 650; }
+.akun2 .akun { max-width: 210px; } .akun2 .akun span { max-width: 180px; }
+.status-on { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 600; color: #2F8A55; padding-right: 2px; }
+.status-on i { width: 7px; height: 7px; border-radius: 50%; background: #22A35A; }
+.status-on.sibuk { color: var(--pending-t); } .status-on.sibuk i { background: var(--kuning); }
+.status-on.mati { color: var(--err-t); } .status-on.mati i { background: var(--merah); }
+html[data-tema="gelap"] .status-on { color: #6FD39A; }
+.tema-btn { width: 32px; height: 32px; border: 0; background: none; box-shadow: none; color: var(--redup); }
+/* banner tiap layar: judul + keterangan + chip status + karakter Budi */
+.banner { position: relative; display: flex; align-items: stretch; min-height: 132px; margin: -14px -14px 14px; padding: 16px 14px 14px; overflow: hidden; background: var(--bn-bg); border-bottom: 1px solid var(--bn-garis); }
+.banner .bn-teks { position: relative; z-index: 1; flex: 1; min-width: 0; padding-right: 100px; display: flex; flex-direction: column; gap: 4px; }
+.banner .bn-judul { display: flex; align-items: center; gap: 4px; }
+.banner h2 { margin: 0; font-size: 19px; line-height: 1.2; font-weight: 800; letter-spacing: -.2px; }
+.banner h2.besar { text-transform: uppercase; letter-spacing: .2px; }
+.banner p { margin: 0; font-size: 13px; line-height: 1.4; color: var(--teks-2); }
+.banner .bn-chip { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; min-height: 28px; padding: 4px 10px; border: 1px solid var(--bn-chip-garis); border-radius: 9px; background: var(--bn-chip); font-size: 12px; font-weight: 600; color: var(--teks-2); }
+.banner .bn-chip svg { width: 15px; height: 15px; color: #B4532C; flex: none; }
+html[data-tema="gelap"] .banner .bn-chip svg { color: #EE9A70; }
+.banner .bn-kar { position: absolute; right: -4px; bottom: -6px; height: 128px; width: auto; z-index: 0; pointer-events: none; user-select: none; }
+.banner::before { content: ''; position: absolute; right: -36px; bottom: -40px; width: 170px; height: 170px; border-radius: 50%; background: var(--bn-lingkar); }
+.banner .kembali { margin-left: -8px; width: 32px; height: 32px; }
+.banner .bn-aksi { align-self: flex-start; margin-top: 8px; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border: 0; border-radius: 10px; background: #B4532C; color: #fff; font-size: 13px; font-weight: 700; box-shadow: 0 6px 14px -8px rgba(180, 83, 44, .8); }
+.banner .bn-aksi svg { width: 15px; height: 15px; }
+@media (max-width: 359px) { .banner .bn-teks { padding-right: 86px; } .banner .bn-kar { height: 104px; } }
+/* kamera: chip Auto-off & Flash di atas gambar kamera (seperti mockup) */
+.kamera .chip-kam { position: absolute; bottom: 8px; z-index: 2; display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px; border: 0; border-radius: 999px; background: rgba(255, 255, 255, .9); color: #1F2A22; font-size: 12px; font-weight: 650; }
+.kamera .chip-kam svg { width: 14px; height: 14px; }
+.kamera .chip-kam.kiri { left: 8px; } .kamera .chip-kam.kanan { right: 8px; }
+.kamera .chip-kam[aria-pressed="true"] { background: #FFE7A8; color: #6B4A06; }
+.kartu-scan .kamera { border-radius: 13px; }
+.kam-btn { border: 0; background: #B4532C; color: #fff; }
+.kam-btn[aria-pressed="true"] { background: #8E3F20; }
+html[data-tema="gelap"] .kam-btn { color: #fff; border: 0; }
+/* navigasi: aktif = oranye (mockup) */
+.nav button.aktif { color: #C2582F; font-weight: 750; }
+html[data-tema="gelap"] .nav button.aktif { color: #EE9A70; }
+/* ---------- layar Memo Gudang ---------- */
+.tab-pil { display: flex; gap: 8px; margin: 0 -14px 12px; padding: 0 14px 2px; overflow-x: auto; scrollbar-width: none; }
+.tab-pil::-webkit-scrollbar { display: none; }
+.tab-pil button { flex: none; height: 36px; padding: 0 14px; border: 1px solid var(--garis-3); border-radius: 999px; background: var(--kartu); font-size: 13.5px; font-weight: 600; color: var(--teks); }
+.tab-pil button.aktif { border-color: #C2582F; background: #C2582F; color: #fff; }
+.cari-baris { display: flex; gap: 8px; margin-bottom: 12px; }
+.cari-baris label { flex: 1; min-width: 0; position: relative; }
+.cari-baris input { width: 100%; height: 44px; padding: 0 12px 0 38px; border: 1px solid var(--garis-3); border-radius: 12px; background: var(--kartu); color: var(--teks); font-size: 14px; }
+.cari-baris input:focus { outline: 0; border-color: var(--sage-2); }
+.cari-baris label svg { position: absolute; left: 12px; top: 50%; width: 17px; height: 17px; transform: translateY(-50%); color: var(--redup); }
+.kartu-memo { background: var(--kartu); border: 1px solid var(--garis); border-radius: 16px; box-shadow: var(--bayang); padding: 12px 14px; margin-bottom: 10px; }
+.kartu-memo .km-atas { display: flex; align-items: center; gap: 6px; }
+.kartu-memo .km-atas b { flex: 1; min-width: 0; font-size: 14px; font-weight: 750; word-break: break-all; line-height: 1.3; }
+.kartu-memo .km-atas { align-items: flex-start; }
+.kartu-memo .km-atas small { color: var(--redup); font-size: 12px; white-space: nowrap; }
+.kartu-memo .salin { width: 26px; height: 26px; border: 0; background: none; color: var(--redup); display: grid; place-items: center; padding: 0; }
+.kartu-memo .salin svg { width: 15px; height: 15px; }
+.kartu-memo .km-baris { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 4px; font-size: 13px; color: var(--redup); }
+.kartu-memo .km-baris .sup { display: inline-flex; align-items: center; gap: 5px; color: var(--teks); font-weight: 650; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kartu-memo .km-baris .sup svg { width: 15px; height: 15px; color: #C2582F; flex: none; }
+.kartu-memo .tag { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border: 1px solid var(--garis-3); border-radius: 7px; font-size: 11.5px; font-weight: 650; color: var(--teks-2); }
+.km-status { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; height: 26px; padding: 0 10px; border-radius: 8px; font-size: 12px; font-weight: 650; }
+.km-status i { width: 9px; height: 9px; border-radius: 50%; }
+.km-status.perlu { background: rgba(124, 92, 214, .12); color: #5B3FB8; } .km-status.perlu i { background: #7C5CD6; }
+.km-status.cocok { background: rgba(47, 125, 76, .12); color: var(--ok-t); } .km-status.cocok i { background: var(--hijau); }
+.km-status.selisih { background: rgba(224, 176, 63, .2); color: var(--dup-t); } .km-status.selisih i { background: var(--kuning); }
+.km-status.selesai { background: var(--abu); color: var(--teks-2); } .km-status.selesai i { background: var(--samar); }
+.km-status.batal { background: var(--err-bg); color: var(--err-t); } .km-status.batal i { background: var(--merah); }
+html[data-tema="gelap"] .km-status.perlu { color: #C9B8FF; }
+.kartu-memo ol { margin: 8px 0 0; padding-left: 20px; font-size: 13px; line-height: 1.55; color: var(--teks); }
+.kartu-memo .km-bawah { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+.kartu-memo .km-bawah span { flex: 1; min-width: 0; font-size: 12px; color: var(--redup); }
+.kartu-memo .km-bawah button { height: 34px; padding: 0 14px; border-radius: 9px; border: 1px solid var(--garis-3); background: var(--kartu); font-size: 13px; font-weight: 650; }
+.kartu-memo .km-bawah button.oranye { border: 0; background: #C2582F; color: #fff; }
+.kosong-kar { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 20px 10px; text-align: center; color: var(--redup); font-size: 13px; }
+.kosong-kar img { width: 140px; height: auto; }
+.lembar .tbl-item { display: grid; gap: 0; border: 1px solid var(--garis); border-radius: 12px; overflow: hidden; margin-top: 10px; }
+.lembar .tbl-item div { display: flex; justify-content: space-between; gap: 10px; padding: 9px 12px; border-bottom: 1px solid var(--garis-2); font-size: 13.5px; }
+.lembar .tbl-item div:last-child { border-bottom: 0; }
+.lembar .tbl-item small { display: block; color: var(--redup); font-size: 11.5px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="atas">
+    <div class="merek"><button type="button" class="logo" id="logo" aria-label="synctoko.id - ke Beranda"><img src="logo-synctoko-mark.webp" alt="" width="30" height="30"><span class="wm" aria-hidden="true"><b>sync</b><i>toko<small>.id</small></i></span></button><div class="jam" id="jam" aria-live="off"></div></div>
+    <button type="button" class="tema-btn" id="tema-btn" aria-haspopup="dialog" aria-expanded="false" aria-label="Tampilan: terang, gelap, atau otomatis" title="Tampilan terang / gelap"></button>
+    <div class="akun2"><button type="button" class="akun" id="akun-btn" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4.2"/><path d="M4 21c1.2-4.6 4.4-6.6 8-6.6s6.8 2 8 6.6z"/></svg><span id="akun-nama">…</span></button><span class="status-on" id="lampu" role="status" aria-label="Tersambung"><i></i><span>Online</span></span></div>
+  </header>
+  <div class="menu-akun" id="menu-akun" role="menu" hidden></div>
+  <div class="panel-tema" id="panel-tema" role="dialog" aria-label="Tampilan" hidden>
+    <b>Tampilan</b>
+    <div class="seg-tema" role="radiogroup" aria-label="Pilih tampilan">
+      <button type="button" role="radio" data-tema="auto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7.5a4.5 4.5 0 0 0 0 9z" fill="currentColor"/></svg>Otomatis</button>
+      <button type="button" role="radio" data-tema="terang"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Terang</button>
+      <button type="button" role="radio" data-tema="gelap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>Gelap</button>
+    </div>
+    <small id="tema-ket"></small>
+  </div>
+
+  <main id="v-beranda" class="layar">
+    <div class="salam"><small id="b-tgl"></small><b id="b-halo">Halo</b></div>
+    <button type="button" class="hero" id="b-hero" data-aksi="scan:keluar">
+      <div class="lbl"><span>Pengiriman hari ini</span><span>Scan keluar ›</span></div>
+      <div class="angka"><b id="b-keluar">–</b><span id="b-keluar-ket">resi discan keluar hari ini</span></div>
+      <div class="rel"><i id="b-bar"></i></div>
+      <div class="ket" id="b-hero-ket">Ketuk untuk mulai scan resi keluar</div>
+    </button>
+    <div class="grid" id="b-grid"></div>
+    <div class="judul-kecil">Perlu dikerjakan</div>
+    <div class="tugas" id="b-tugas"><div class="beres">Memuat…</div></div>
+    <div class="pwa-saran" id="b-pasang" hidden><span class="ik"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg></span><button type="button" class="tx" data-aksi="pasang"><b>Pasang di layar HP</b><small>Buka lebih cepat, layar penuh, tetap jalan saat sinyal putus</small></button><button type="button" class="x" data-aksi="pasang-tutup" aria-label="Sembunyikan saran pasang">×</button></div>
+    <div class="segar" id="b-segar"></div>
+  </main>
+
+  <main id="v-scan" class="layar" hidden>
+    <section class="banner" id="s-banner">
+      <div class="bn-teks"><div class="bn-judul"><button type="button" class="kembali" data-aksi="beranda" aria-label="Kembali ke Beranda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button><h2 class="besar" id="s-judul">Resi keluar</h2></div>
+        <p id="s-sub">Scan saat paket diserahkan ke kurir</p><span class="bn-chip" id="s-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg><span>Memuat…</span></span></div>
+      <img class="bn-kar" id="s-kar" src="img/budi-scan.webp" alt="" width="150" height="178" decoding="async">
+    </section>
+    <section class="kartu-scan">
+      <div class="kamera" id="s-kamera" hidden aria-live="polite"><video id="s-video" playsinline muted autoplay></video><div class="bingkai" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="garis" aria-hidden="true"></div><button type="button" class="tutup-kam" data-aksi="kam-tutup" aria-label="Tutup kamera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M7 7l10 10M17 7 7 17"/></svg></button><div class="pesan-kam" id="s-kam-pesan" hidden></div><span class="chip-kam kiri" id="s-auto" title="Auto-off: kamera mati sendiri bila 10 detik tanpa scan (hemat baterai)" aria-label="Kamera mati otomatis 10 detik tanpa scan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>Auto-off 10 dtk</span><button type="button" class="chip-kam kanan" id="s-flash" aria-pressed="false" title="Nyalakan flash otomatis tiap kamera dibuka"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12z"/></svg>Flash</button></div>
+      <form class="kotak-resi" id="s-form" autocomplete="off">
+        <input id="s-input" name="kode" enterkeyhint="go" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="No Resi / scan barcode..." aria-label="No Resi">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7V5h2M18 5h2v2M20 17v2h-2M6 19H4v-2M8 8v8M11 8v8M14 8v8M17 8v8"/></svg>
+      </form>
+      <div class="baris-tombol">
+        <button type="submit" form="s-form" class="tombol-scan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7V5h2M18 5h2v2M20 17v2h-2M6 19H4v-2M8 8v8M11 8v8M14 8v8M17 8v8"/></svg>SCAN</button>
+        <button type="button" class="kam-btn" id="s-kam" aria-pressed="false" aria-label="Nyalakan / matikan kamera" title="Kamera: tap nyala, tap lagi mati"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+      </div>
+    </section>
+    <div class="hasil kosong" id="s-hasil" aria-live="polite">Scan barcode dengan scanner / kamera, atau ketik No Resi lalu tekan SCAN.</div>
+    <section class="kartu-list" id="s-riwayat" hidden></section>
+    <section class="kartu-list" id="s-harus" hidden></section>
+  </main>
+
+  <main id="v-daftar" class="layar" hidden>
+    <section class="banner">
+      <div class="bn-teks"><div class="bn-judul"><button type="button" class="kembali" data-aksi="beranda" aria-label="Kembali ke Beranda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button><h2 class="besar">Daftar resi</h2></div>
+        <p>Resi keluar, pending &amp; masuk - ketuk resi untuk lihat pesanan</p><span class="bn-chip" id="d-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg><span>Memuat…</span></span></div>
+      <img class="bn-kar" src="img/budi-kirim.webp" alt="" width="150" height="166" decoding="async" loading="lazy">
+    </section>
+    <div class="tab-seg" id="d-tab"><button type="button" data-tab="keluar">Keluar</button><button type="button" data-tab="pending">Pending</button><button type="button" data-tab="masuk">Masuk</button></div>
+    <div class="chips" id="d-tgl"></div>
+    <div class="ringkas-sesi" id="d-ringkas"></div>
+    <div class="daftar" id="d-isi"><div class="daftar-kosong">Memuat…</div></div>
+  </main>
+
+  <main id="v-memo" class="layar" hidden>
+    <section class="banner">
+      <div class="bn-teks"><div class="bn-judul"><h2>Memo Gudang</h2></div>
+        <p>Cek invoice pembelian &amp; memo barang masuk</p><span class="bn-chip" id="m-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h4"/></svg><span>Memuat…</span></span>
+        <button type="button" class="bn-aksi" data-aksi="modul:memo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Catat memo</button></div>
+      <img class="bn-kar" src="img/budi-halo.webp" alt="" width="130" height="204" decoding="async" loading="lazy">
+    </section>
+    <div class="tab-pil" id="m-tab" role="tablist"></div>
+    <div class="cari-baris"><label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="m-cari" type="search" placeholder="Cari No. Invoice, Supplier, Memo..." autocomplete="off" aria-label="Cari memo"></label></div>
+    <div id="m-isi"></div>
+  </main>
+
+  <nav class="nav" id="nav" aria-label="Menu utama">
+    <button type="button" data-n="beranda" data-aksi="beranda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>Beranda</button>
+    <button type="button" data-n="resi" data-aksi="lembar:resi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>Resi</button>
+    <button type="button" data-n="scan" data-aksi="lembar:scan" aria-label="Scan resi"><span class="scan-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M7 12h10"/></svg></span>Scan</button>
+    <button type="button" data-n="memo" data-aksi="memo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 11l2 2 4-4M9 17h6"/></svg>Memo</button>
+    <button type="button" data-n="lain" data-aksi="lembar:lain"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>Lainnya</button>
+  </nav>
+</div>
+<div class="lembar" id="lembar" hidden><div class="tirai" data-aksi="tutup-lembar"></div><div class="isi" role="dialog" aria-modal="true"><div class="grip"></div><div id="lembar-isi"></div></div></div>
+<div class="modul" id="modul" hidden>
+  <div class="bar-modul"><button type="button" class="kembali" data-aksi="tutup-modul" aria-label="Tutup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button><b id="modul-judul">Memo</b></div>
+  <div class="muat" id="modul-muat"><div class="putar"></div><span id="modul-muat-teks">Membuka modul…</span><button type="button" data-aksi="muat-ulang-modul" hidden id="modul-ulang">Muat ulang</button></div>
+</div>
+<div class="toast-wadah" id="toast" aria-live="assertive"></div>
+
+<script>
+'use strict';
+/* ============================================================================
+   synctoko Gudang · v2026.10.183 (Paket 162)
+   ============================================================================ */
+const VERSI = 'v2026.10.185';
+const API = 'https://cjqkllvcagrokswcesyp.supabase.co/functions/v1/goodang';
+const $ = id => document.getElementById(id);
+const E = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const IK = {
+  naik: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>',
+  turun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>',
+  jam: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  kotak: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg>',
+  balik: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-2"/></svg>',
+  pesanan: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>',
+  cek: '<svg class="centang" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7"/></svg>',
+  seru: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 7v6M12 17h.01"/></svg>',
+  x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M7 7l10 10M17 7 7 17"/></svg>',
+  info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 11v6M12 7h.01"/></svg>',
+  awan: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a5 5 0 1 1 1-9.9A6 6 0 0 1 19 10a4 4 0 0 1-1 8z"/></svg>',
+  keluar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4"/></svg>',
+  ulang: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.5 4.5L20 16"/><path d="M20 20v-4h-4"/></svg>',
+  rumah: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>',
+  unduh: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>'
+};
+
+/* ---------------- sesi login (sama dengan index.html, satu domain) ---------------- */
+function bacaUser() { try { return JSON.parse(localStorage.getItem('trg_user') || 'null'); } catch (e) { return null; } }
+let USER = bacaUser();
+function keLogin() {
+  try { sessionStorage.setItem('p147_app', 'gudang'); } catch (e) { }
+  location.replace('index.html?app=gudang'); // kode toko dari link (?t=) sudah tersimpan di gd_toko oleh skrip awal
+}
+if (!USER || !USER.sessionToken) keLogin();
+function tokoKode() { try { const t = JSON.parse(localStorage.getItem('gd_toko') || 'null'); return t && t.kode ? t : null; } catch (e) { return null; } }
+function izin(k) { if (!USER) return false; if (USER.isOwner || USER.role === 'Owner') return true; const z = USER.izin || {}; return !!z[k]; }
+
+/* ---------------- jaringan: 1 fungsi, batas waktu, sesi diperpanjang otomatis ---------------- */
+const NET = { aktif: 0, gagalBeruntun: 0 };
+function lampu() {
+  const l = $('lampu'); if (!l) return;
+  const mati = !navigator.onLine || NET.gagalBeruntun >= 2, sibuk = !mati && NET.aktif > 0;
+  l.className = 'status-on' + (mati ? ' mati' : sibuk ? ' sibuk' : '');
+  const t = mati ? 'Offline - scan tetap disimpan di HP' : sibuk ? 'Menyimpan…' : 'Online'; l.title = t; l.setAttribute('aria-label', t);
+  const tx = l.lastElementChild; if (tx) tx.textContent = mati ? 'Offline' : sibuk ? 'Sinkron…' : 'Online';
+}
+async function api(body, batas) {
+  const kirim = Object.assign({ email: USER && USER.email, perangkat: 'hp', aplikasi: 'gudang' }, body);
+  if (USER && USER.sessionToken && !kirim.sessionToken) kirim.sessionToken = USER.sessionToken;
+  const t = tokoKode(); if (t && !kirim.__t) kirim.__t = t.kode;
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), batas || 30000);
+  NET.aktif++; lampu();
+  try {
+    const res = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(kirim), signal: ctl.signal });
+    const teks = await res.text(); let d;
+    try { d = JSON.parse(teks); } catch (e) { throw new Error('Server sibuk (HTTP ' + res.status + ')'); }
+    NET.gagalBeruntun = 0;
+    if (d && d._sesiBaru && USER) { USER.sessionToken = d._sesiBaru; try { localStorage.setItem('trg_user', JSON.stringify(USER)); } catch (e) { } }
+    if (d && d._tenant && d._tenant.kode) { try { localStorage.setItem('gd_toko', JSON.stringify({ kode: d._tenant.kode, nama: d._tenant.nama || '', utama: !!d._tenant.utama })); } catch (e) { } }
+    if (d && d.sesiHabis) {
+      const baru = bacaUser(); // tab lain mungkin sudah memperpanjang token
+      if (baru && baru.sessionToken && USER && baru.sessionToken !== USER.sessionToken) { USER = baru; return api(body, batas); }
+      try { localStorage.removeItem('trg_user'); } catch (e) { }
+      keLogin(); throw new Error('Sesi login berakhir');
+    }
+    return d;
+  } catch (e) {
+    if (e.name === 'AbortError') e = new Error('Waktu tunggu habis');
+    NET.gagalBeruntun++; throw e;
+  } finally { clearTimeout(timer); NET.aktif--; lampu(); }
+}
+window.addEventListener('online', () => { lampu(); SCAN.pompa(); });
+window.addEventListener('offline', lampu);
+
+/* ---------------- suara & getar: SAMA dengan versi lama (index.html playBeep / playToot) ----------------
+   "tit"  = resi baru tercatat (langsung saat scan, tidak menunggu server)
+   "tetot" = sudah discan / gagal - dipakai untuk SEMUA kasus yang perlu dicek staf, tidak ada suara ketiga */
+let AC = null;
+function nada_(f, mulai, lama, tipe) {
+  const o = AC.createOscillator(), g = AC.createGain(), t0 = AC.currentTime + mulai;
+  o.type = tipe; o.frequency.value = f; o.connect(g); g.connect(AC.destination);
+  g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(.22, t0 + .01); g.gain.exponentialRampToValueAtTime(.0001, t0 + lama);
+  o.start(t0); o.stop(t0 + lama + .03);
+}
+function bunyi(jenis) {
+  const ok = jenis === 'ok';
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state === 'suspended') AC.resume();
+    if (ok) nada_(1900, 0, .11, 'square'); else { nada_(340, 0, .28, 'sawtooth'); nada_(300, .24, .22, 'sawtooth'); }
+  } catch (e) { }
+  try { if (navigator.vibrate) navigator.vibrate(ok ? 35 : [90, 60, 90]); } catch (e) { }
+  window.__bunyi = (window.__bunyi || []).concat(ok ? 'tit' : 'tetot').slice(-20);
+}
+
+/* ---------------- toast (maks 3, tidak menumpuk) ---------------- */
+function toast(teks, jenis) {
+  const w = $('toast'); if (!w) return;
+  const t = document.createElement('div'); t.className = 'toast ' + (jenis || ''); t.textContent = teks; t.setAttribute('role', 'status');
+  w.appendChild(t); while (w.children.length > 3) w.firstElementChild.remove();
+  setTimeout(() => t.remove(), jenis === 'err' ? 5000 : 3200);
+}
+
+/* ---------------- utilitas ---------------- */
+const fmt = n => (n === null || n === undefined || n === '') ? '–' : Number(n).toLocaleString('en-US');
+const kunci = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+const jamSkr = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return z(d.getHours()) + ':' + z(d.getMinutes()) + ':' + z(d.getSeconds()); };
+function namaDepan() { const n = (USER && (USER.nama || USER.email)) || ''; return String(n).split(/[\s@]+/)[0]; }
+function labelAkun() { const n = namaDepan() || 'Akun', r = USER && (USER.isOwner || /^owner$/i.test(USER.role || '')) ? 'Owner' : 'Gudang'; return n + ' (' + r + ')'; }
+function namaToko() { const t = tokoKode(); return (t && t.nama) || (USER && USER.toko) || localStorage.getItem('toko_aktif') || 'Gudang'; }
+
+/* ---------------- jam & akun ---------------- */
+function jalankanJam() {
+  const d = new Date(), bln = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'][d.getMonth()];
+  $('jam').textContent = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'][d.getDay()] + ', ' + d.getDate() + ' ' + bln + ' · ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+function menuAkun(buka) {
+  const m = $('menu-akun'), b = $('akun-btn');
+  if (buka === undefined) buka = m.hidden;
+  if (!buka) { m.hidden = true; b.setAttribute('aria-expanded', 'false'); return; }
+  m.innerHTML = `<div class="id"><b>${E(USER.nama || USER.email)}</b><small>${E(USER.role || 'Staf')} · ${E(namaToko())}</small></div>
+    <button type="button" role="menuitem" data-aksi="muat-ulang">${IK.ulang}Muat ulang data</button>
+    ${USER.isOwner === true || /^owner$/i.test(String(USER.role || '')) ? `<button type="button" role="menuitem" data-aksi="dasbor">${IK.rumah}Owner Dashboard</button>` : ''}
+    <button type="button" role="menuitem" data-aksi="logout">${IK.keluar}Keluar</button>`;
+  m.hidden = false; b.setAttribute('aria-expanded', 'true');
+}
+
+/* ---------------- tema: Otomatis (bawaan, ikut HP) · Terang · Gelap ----------------
+   Pergantian = sapuan lingkaran dari tombol tema (View Transitions + clip-path, hanya GPU); tanpa animasi bila HP minta gerak dikurangi. */
+const TEMA = {
+  mq: window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null,
+  pilihan() { try { const t = localStorage.getItem('gd_tema'); return /^(terang|gelap)$/.test(t) ? t : 'auto'; } catch (e) { return 'auto'; } },
+  efektif(p) { p = p || this.pilihan(); return p === 'auto' ? (this.mq && this.mq.matches ? 'gelap' : 'terang') : p; },
+  ikon(p) {
+    return p === 'gelap' ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>'
+      : p === 'terang' ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>'
+      : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg>';
+  },
+  pasang(animasi) {
+    const p = this.pilihan(), e = this.efektif(p), h = document.documentElement;
+    const tulis = () => { h.setAttribute('data-tema', e); const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', e === 'gelap' ? '#111512' : '#F7F5F1'); };
+    const b = $('tema-btn');
+    if (b) { b.innerHTML = this.ikon(p); b.title = 'Tampilan: ' + ({ auto: 'Otomatis (ikut HP)', terang: 'Terang', gelap: 'Gelap' })[p]; }
+    document.querySelectorAll('.seg-tema [data-tema]').forEach(x => x.setAttribute('aria-checked', x.dataset.tema === p ? 'true' : 'false'));
+    const k = $('tema-ket'); if (k) k.textContent = p === 'auto' ? 'Mengikuti pengaturan HP - sekarang ' + (e === 'gelap' ? 'gelap' : 'terang') + '.' : 'Tetap ' + (e === 'gelap' ? 'gelap' : 'terang') + ' walau pengaturan HP berubah.';
+    if (h.getAttribute('data-tema') === e) return;
+    const kurang = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!animasi || kurang || !document.startViewTransition || !b) { tulis(); return; }
+    const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+    h.style.setProperty('--sx', x + 'px'); h.style.setProperty('--sy', y + 'px');
+    h.style.setProperty('--sr', Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + 'px');
+    try { document.startViewTransition(tulis); } catch (er) { tulis(); }
+  },
+  pilih(p) { try { if (p === 'auto') localStorage.removeItem('gd_tema'); else localStorage.setItem('gd_tema', p); } catch (e) { } this.pasang(true); },
+  panel(buka) {
+    const pn = $('panel-tema'), b = $('tema-btn');
+    if (buka === undefined) buka = pn.hidden;
+    if (buka) menuAkun(false);
+    pn.hidden = !buka; b.setAttribute('aria-expanded', buka ? 'true' : 'false');
+    if (buka) { const t = pn.querySelector('[aria-checked="true"]'); if (t) try { t.focus({ preventScroll: true }); } catch (e) { } }
+  }
+};
+if (TEMA.mq) { const ubah = () => { if (TEMA.pilihan() === 'auto') TEMA.pasang(true); }; if (TEMA.mq.addEventListener) TEMA.mq.addEventListener('change', ubah); else if (TEMA.mq.addListener) TEMA.mq.addListener(ubah); }
+
+/* ---------------- navigasi layar ---------------- */
+const VIEW = { aktif: 'beranda' };
+function tampil(v, dariRiwayat) {
+  ['beranda', 'scan', 'daftar', 'memo'].forEach(n => { $('v-' + n).hidden = n !== v; });
+  // tombol Kembali HP (Android) = kembali ke Beranda, bukan keluar aplikasi
+  if (!dariRiwayat) { try { if (v === 'beranda') { if (history.state && history.state.gd) history.replaceState({ gd: '' }, ''); } else if (!(history.state && history.state.gd)) history.pushState({ gd: v }, ''); else history.replaceState({ gd: v }, ''); } catch (e) { } }
+  VIEW.aktif = v;
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('aktif', b.dataset.n === (v === 'beranda' ? 'beranda' : v === 'daftar' ? 'resi' : v === 'scan' ? 'scan' : v === 'memo' ? 'memo' : '')));
+  if (v !== 'scan') KAM.mati();
+  if (v === 'beranda') BERANDA.muat();
+  window.scrollTo(0, 0);
+}
+function lembar(html) { $('lembar-isi').innerHTML = html; $('lembar').hidden = false; }
+function tutupLembar() { $('lembar').hidden = true; }
+function pilihan(kelas, ikon, judul, ket, aksi) { return `<button type="button" class="pilih ${kelas}" data-aksi="${aksi}"><span class="ik">${ikon}</span><span><b>${judul}</b>${ket ? `<small>${ket}</small>` : ''}</span></button>`; }
+function lembarScan() {
+  const k = izin('scanResiKeluar'), m = izin('scanResiMasuk') || izin('mintaStock'), d = BERANDA.d || {};
+  if (!k && !m) { toast('Akun ini belum punya izin scan resi.', 'peringatan'); return; }
+  lembar(`<h3>Mau scan apa?</h3>${k ? pilihan('keluar', IK.naik, 'Resi keluar', 'Paket diserahkan ke kurir' + (d.keluar != null ? ' · ' + fmt(d.keluar) + ' hari ini' : ''), 'scan:keluar') : ''}
+    ${m ? pilihan('masuk', IK.turun, 'Resi masuk', 'Retur pembeli atau pembelian datang', 'scan:masuk') : ''}
+    ${k ? pilihan('pending', IK.jam, 'Input resi pending', 'Sudah dikemas tapi belum dijemput kurir', 'scan:pending') : ''}<div class="ket-tutup">Ketuk di luar untuk menutup</div>`);
+}
+function lembarResi() {
+  const k = izin('scanResiKeluar'), m = izin('scanResiMasuk') || izin('mintaStock');
+  lembar(`<h3>Daftar resi</h3>${k ? pilihan('keluar', IK.naik, 'Daftar resi keluar', 'Hari ini, kemarin & ringkasan kurir', 'daftar:keluar') : ''}${k ? pilihan('pending', IK.jam, 'Resi pending', 'Belum dijemput kurir', 'daftar:pending') : ''}${m ? pilihan('masuk', IK.turun, 'Daftar resi masuk', 'Retur & pembelian yang sudah discan', 'daftar:masuk') : ''}${!k && !m ? '<div class="beres">Akun ini belum punya izin melihat resi.</div>' : ''}`);
+}
+function lembarLain() {
+  const it = [], d = pwaPerangkat();
+  it.push(pilihan('biasa', IK.unduh, d.terpasang ? 'Aplikasi terpasang' : 'Pasang aplikasi (PWA)', d.terpasang ? 'synctoko Gudang sudah ada di layar HP' : 'Ikon di layar HP, layar penuh, tetap jalan saat sinyal putus', 'pasang'));
+  if (izin('buatInvoice') || izin('printLabel')) it.push(pilihan('biasa', IK.pesanan, 'Proses pesanan manual', 'Pesanan WhatsApp / PO yang perlu dikirim', 'modul:pesanan'));
+  if (izin('mintaStock') || izin('scanResiMasuk')) it.push(pilihan('biasa', IK.kotak, 'Catat memo gudang', 'Barang masuk, hilang / rusak, stock opname, minta stock', 'modul:memo'));
+  lembar('<h3>Lainnya</h3>' + (it.join('') || '<div class="beres">Belum ada fitur tambahan untuk akun ini.</div>'));
+}
+
+/* ============================ PASANG APLIKASI (PWA) · Lainnya > Pasang aplikasi ============================
+   Satu tombol "Pasang sekarang" bila browser mendukung pemasangan 1 ketukan (Chrome, Edge, Opera, Samsung Internet,
+   Brave - Android & laptop). Browser lain mendapat langkah persis untuk browser itu (Safari iPhone/iPad/Mac, Chrome/Edge
+   di iPhone, Firefox, Samsung Internet, Opera, Mi Browser, browser di dalam WhatsApp/Instagram/Facebook/TikTok). */
+const PASANG = { e: null, terpasang: false };
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); PASANG.e = e; if (!$('lembar').hidden && $('lembar-isi').querySelector('#pwa-isi')) lembarPasang(); });
+window.addEventListener('appinstalled', () => { PASANG.e = null; PASANG.terpasang = true; toast('synctoko Gudang terpasang - buka dari ikon di layar HP.'); if (!$('lembar').hidden && $('lembar-isi').querySelector('#pwa-isi')) lembarPasang(); });
+function pwaPerangkat() {
+  const ua = navigator.userAgent || '', ios = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const android = /Android/i.test(ua), mac = !ios && /Macintosh/i.test(ua);
+  const dalamApp = /FBAN|FBAV|FB_IAB|Instagram|Line\/|WhatsApp|TikTok|musical_ly|BytedanceWebview|Twitter|Snapchat|; wv\)/i.test(ua);
+  const browser = /EdgiOS|EdgA|Edg\//.test(ua) ? 'edge' : /OPR\/|OPT\/|Opera/.test(ua) ? 'opera' : /SamsungBrowser/.test(ua) ? 'samsung' : /MiuiBrowser|XiaoMi/.test(ua) ? 'mi'
+    : /FxiOS|Firefox/.test(ua) ? 'firefox' : /CriOS|Chrome/.test(ua) ? 'chrome' : /Safari/.test(ua) ? 'safari' : 'lain';
+  const terpasang = PASANG.terpasang || (window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches)) || navigator.standalone === true;
+  return { ios, android, mac, dalamApp, browser, terpasang, os: ios ? 'ios' : android ? 'android' : 'komputer' };
+}
+const IK_BAGI = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M12 15V3M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
+const IK_TITIK = '<b style="letter-spacing:1px">⋮</b>';
+// langkah per browser + sistem: [judul, [langkah...]]
+function pwaLangkah(br, os) {
+  const akhir = 'Ikon <b>synctoko Gudang</b> muncul di layar HP - buka dari situ (layar penuh, tanpa kolom alamat).';
+  if (os === 'ios') {
+    if (br === 'safari') return ['Safari di iPhone / iPad', [`Ketuk <b>Bagikan</b> ${IK_BAGI} di bawah layar (iPad: di kanan atas).`, 'Gulir ke bawah, pilih <b>Tambahkan ke Layar Utama</b>.', 'Pastikan <b>Buka sebagai Aplikasi Web</b> menyala, lalu ketuk <b>Tambah</b>.', akhir]];
+    if (br === 'chrome' || br === 'edge') return [(br === 'edge' ? 'Edge' : 'Chrome') + ' di iPhone / iPad', [`Ketuk <b>Bagikan</b> ${IK_BAGI} di kolom alamat (kanan atas).`, 'Pilih <b>Tambahkan ke Layar Utama</b> (iOS 16.4 ke atas).', 'Ketuk <b>Tambah</b>.', akhir, 'Tidak ada pilihannya? Buka link ini di <b>Safari</b> lalu ikuti langkah Safari.']];
+    return ['Browser lain di iPhone / iPad', ['iPhone hanya bisa memasang aplikasi web dari <b>Safari</b> (atau Chrome/Edge versi baru).', 'Ketuk <b>Salin link</b> di bawah, buka <b>Safari</b>, tempel di kolom alamat.', `Di Safari: <b>Bagikan</b> ${IK_BAGI} → <b>Tambahkan ke Layar Utama</b> → <b>Tambah</b>.`]];
+  }
+  if (os === 'android') {
+    if (br === 'samsung') return ['Samsung Internet', ['Ketuk menu <b>≡</b> di kanan bawah.', 'Pilih <b>Tambahkan halaman ke</b> → <b>Layar utama</b> (atau <b>Instal</b> bila muncul ikon unduh di kolom alamat).', 'Ketuk <b>Tambah</b> / <b>Instal</b>.', akhir]];
+    if (br === 'firefox') return ['Firefox di Android', [`Ketuk menu ${IK_TITIK} di kanan atas / bawah.`, 'Pilih <b>Instal</b> atau <b>Tambahkan ke layar utama</b>.', 'Ketuk <b>Tambah</b>.', akhir]];
+    if (br === 'opera') return ['Opera di Android', [`Ketuk menu ${IK_TITIK} di kanan atas.`, 'Pilih <b>Layar utama</b> / <b>Tambahkan ke layar utama</b>.', 'Ketuk <b>Tambah</b>.', akhir]];
+    if (br === 'edge') return ['Edge di Android', ['Ketuk menu <b>•••</b> di bawah.', 'Pilih <b>Tambahkan ke ponsel</b> / <b>Instal aplikasi</b>.', 'Ketuk <b>Instal</b>.', akhir]];
+    if (br === 'mi') return ['Mi Browser', ['Mi Browser tidak selalu bisa memasang aplikasi web.', 'Ketuk <b>Salin link</b> di bawah lalu buka di <b>Chrome</b>.', 'Di Chrome tekan lagi <b>Pasang sekarang</b>.']];
+    return ['Chrome di Android', [`Ketuk menu ${IK_TITIK} di kanan atas Chrome.`, 'Pilih <b>Instal aplikasi</b> (atau <b>Tambahkan ke layar utama</b> → <b>Instal</b>).', 'Ketuk <b>Instal</b>.', akhir]];
+  }
+  if (br === 'safari') return ['Safari di Mac', ['Klik menu <b>File</b> di bar atas.', 'Pilih <b>Tambahkan ke Dock</b> (macOS Sonoma ke atas).', 'Klik <b>Tambah</b>. synctoko Gudang terbuka di jendela sendiri.']];
+  if (br === 'firefox') return ['Firefox di komputer', ['Firefox di komputer belum bisa memasang aplikasi web.', 'Buka link ini di <b>Chrome</b> atau <b>Edge</b> (ketuk <b>Salin link</b> di bawah).', 'Klik ikon <b>Instal</b> di ujung kanan kolom alamat.']];
+  return [(br === 'edge' ? 'Edge' : br === 'opera' ? 'Opera' : 'Chrome') + ' di komputer', ['Klik ikon <b>Instal</b> (monitor dengan panah) di ujung kanan kolom alamat,', `atau menu ${br === 'edge' ? '<b>•••</b> → <b>Aplikasi</b> → <b>Instal situs ini sebagai aplikasi</b>' : IK_TITIK + ' → <b>Transmisikan, simpan, dan bagikan</b> → <b>Instal halaman sebagai aplikasi</b>'}.`, 'Klik <b>Instal</b>. synctoko Gudang terbuka di jendela sendiri.']];
+}
+function lembarPasang() {
+  const d = pwaPerangkat(), link = new URL('gudang.html', location.href).href;
+  const daftar = (L) => `<ol class="pwa-ol">${L[1].map(x => `<li>${x}</li>`).join('')}</ol>`;
+  let utama = '';
+  if (d.terpasang) utama = `<div class="pwa-ok">${IK.cek}<div><b>Sudah terpasang</b><small>Aplikasi ini sedang dibuka sebagai aplikasi. Ikon synctoko Gudang ada di layar HP.</small></div></div>`;
+  else if (PASANG.e) utama = `<button type="button" class="pwa-tombol" data-aksi="pasang-sekarang">${IK.unduh}Pasang sekarang</button><p class="pwa-kecil">Satu ketukan - muncul jendela konfirmasi dari browser, lalu ketuk <b>Instal</b>.</p>`;
+  else if (d.dalamApp) utama = `<div class="pwa-peringatan"><b>Buka di browser dulu</b><small>Link ini terbuka di dalam aplikasi lain (WhatsApp / Instagram / Facebook / TikTok) yang tidak bisa memasang aplikasi.</small></div>
+    ${d.android ? `<a class="pwa-tombol" href="intent://${location.host}${location.pathname}#Intent;scheme=https;package=com.android.chrome;end">Buka di Chrome</a>` : `<ol class="pwa-ol"><li>Ketuk menu <b>•••</b> / <b>⋯</b> di pojok layar.</li><li>Pilih <b>Buka di Safari</b> (atau <b>Buka di browser</b>).</li><li>Buka lagi <b>Lainnya → Pasang aplikasi</b>.</li></ol>`}`;
+  else { const L = pwaLangkah(d.browser, d.os); utama = `<div class="pwa-br">${E(L[0])}</div>${daftar(L)}`; }
+  // langkah untuk browser lain (bila staf memakai browser berbeda)
+  const semua = [['chrome', 'android'], ['samsung', 'android'], ['edge', 'android'], ['opera', 'android'], ['firefox', 'android'], ['safari', 'ios'], ['chrome', 'ios'], ['chrome', 'komputer'], ['edge', 'komputer'], ['safari', 'komputer']]
+    .filter(([b, o]) => !(b === d.browser && o === d.os));
+  const lain = semua.map(([b, o]) => { const L = pwaLangkah(b, o); return `<details class="pwa-lain"><summary>${E(L[0])}</summary>${daftar(L)}</details>`; }).join('');
+  lembar(`<div id="pwa-isi"><div class="pwa-kepala"><img src="icon-gudang-192.png?v=168" alt="" width="52" height="52"><div><h3>Pasang synctoko Gudang</h3><small>Aplikasi web (PWA) · ± 1 MB · tanpa Play Store</small></div></div>
+    ${utama}
+    <div class="pwa-untung"><span>${IK.cek}Ikon di layar HP</span><span>${IK.cek}Layar penuh</span><span>${IK.cek}Tetap jalan saat sinyal putus</span><span>${IK.cek}Update otomatis</span></div>
+    <div class="judul-kecil" style="margin:14px 0 8px">Pakai browser lain?</div>${lain}
+    <div class="pwa-bagi"><button type="button" data-aksi="salin-link" data-link="${E(link)}">Salin link</button>${navigator.share ? `<button type="button" data-aksi="bagi-link" data-link="${E(link)}">Bagikan</button>` : ''}</div></div>`);
+}
+async function pasangSekarang() {
+  if (!PASANG.e) { lembarPasang(); return; }
+  const e = PASANG.e; PASANG.e = null;
+  try { await e.prompt(); const r = await e.userChoice; if (r && r.outcome === 'accepted') { PASANG.terpasang = true; toast('Memasang synctoko Gudang…'); tutupLembar(); } else { toast('Pemasangan dibatalkan - bisa diulang kapan saja dari Lainnya.'); lembarPasang(); } }
+  catch (er) { lembarPasang(); }
+}
+
+/* ============================ DETAIL RESI (ketuk resi di mana pun) ============================
+   Sama dengan versi lama (p63_resi_isi): no pesanan / invoice, marketplace, pembeli / supplier, alasan retur, status,
+   dan daftar barang. Resi masuk yang belum terhubung -> kolom hubungkan (p56_resi_masuk_hubungkan). */
+const DETAIL = {
+  req: 0,
+  buka(resi, jm, mode) {
+    resi = String(resi || '').trim(); if (!resi) return;
+    if (jm === 'belum') { this.hub(resi); return; }
+    const req = ++this.req;
+    lembar(`<div class="det" data-det="${E(resi)}"><div class="det-kepala"><code>${E(resi)}</code><button type="button" class="det-salin" data-aksi="salin-resi" data-resi="${E(resi)}">Salin</button></div>
+      <div class="det-info">${[60, 45, 70].map(w => `<span class="skel" style="width:${w}%;height:14px;display:block;margin:7px 0"></span>`).join('')}</div></div>`);
+    api({ aksi: 'p63_resi_isi', noResi: resi }, 30000).then(r => {
+      if (req !== this.req || !document.querySelector(`#lembar-isi .det[data-det="${CSS.escape(resi)}"]`)) return; // jendela sudah ditutup / resi lain dibuka
+      if (!r || !r.success) throw new Error((r && r.error) || 'Gagal memuat');
+      this.gambar(resi, r, mode);
+    }).catch(e => { if (req === this.req && !$('lembar').hidden) { const i = document.querySelector('#lembar-isi .det-info'); if (i) i.innerHTML = `<div class="det-kosong">Gagal memuat: ${E(e.message)}</div><button type="button" class="det-tombol" data-aksi="detail" data-resi="${E(resi)}">Coba lagi</button>`; } });
+  },
+  gambar(resi, r, mode) {
+    const i = r.info || {}, jenis = r.jenis || '';
+    const judul = { pesanan: 'Pesanan', retur: 'Retur', pembelian: 'Pembelian', kilat: 'Pengiriman kilat' }[jenis] || 'Resi';
+    const warna = { pesanan: 'ok', retur: 'info', pembelian: 'kirim', kilat: 'dup' }[jenis] || 'kirim';
+    const baris = [[jenis === 'pembelian' ? 'No Invoice' : jenis === 'kilat' ? 'No Reservasi' : 'No Pesanan', i.noInvoice], ['Marketplace', i.sumber], ['Pembeli', i.pembeli], ['Supplier', i.supplier], ['Alasan', i.alasan], ['Status', i.status]].filter(x => x[1]);
+    const items = r.items || [];
+    const isi = !r.ditemukan
+      ? `<div class="det-kosong">Resi ini belum terhubung ke pesanan / retur / pembelian. ${mode === 'masuk' ? '' : 'Tetap tercatat - tersambung otomatis saat data pesanan masuk.'}</div>${mode === 'masuk' ? `<button type="button" class="det-tombol" data-aksi="hub-buka" data-resi="${E(resi)}">Hubungkan ke invoice / pesanan</button>` : ''}`
+      : (items.length ? `<div class="det-barang">${items.map(x => `<div><span>${E(x.nama || x.sku)}${x.sku && x.nama ? `<small>${E(x.sku)}</small>` : ''}</span><b>${x.qty !== '' && x.qty != null ? '×' + E(fmt(x.qty)) : ''}</b></div>`).join('')}</div>` : '<div class="det-kosong">Isi barang belum tercatat untuk resi ini.</div>');
+    const w = document.querySelector('#lembar-isi .det'); if (!w) return;
+    w.innerHTML = `<div class="det-kepala"><span class="st ${warna}">${E(judul)}</span><code>${E(resi)}</code><button type="button" class="det-salin" data-aksi="salin-resi" data-resi="${E(resi)}">Salin</button></div>
+      ${baris.length ? `<div class="det-info">${baris.map(x => `<span>${E(x[0])}</span><b>${E(String(x[1]))}</b>`).join('')}</div>` : ''}${isi}`;
+  },
+  hub(resi, catatan) {
+    lembar(`<div class="det"><div class="det-kepala"><span class="st info">Belum terhubung</span><code>${E(resi)}</code></div>
+      <p class="det-kosong" style="text-align:left">${catatan ? E(catatan) + ' ' : ''}Resi sudah tercatat. Isi <b>No Invoice pembelian</b> atau <b>ID pesanan retur</b> supaya tersambung sekarang (atau biarkan - sistem menyambungkan sendiri bila datanya masuk).</p>
+      <form class="det-hub" data-resi="${E(resi)}"><input id="det-hub-id" placeholder="No Invoice / ID pesanan" autocapitalize="characters" autocomplete="off"><button type="submit">Hubungkan</button></form><div class="det-pesan" id="det-hub-pesan"></div></div>`);
+    setTimeout(() => { try { $('det-hub-id').focus(); } catch (e) { } }, 80);
+  },
+  async hubungkan(resi, id) {
+    id = String(id || '').trim(); const ps = $('det-hub-pesan'); if (!id) { ps.textContent = 'Isi No Invoice / ID pesanan dulu.'; return; }
+    ps.textContent = 'Menghubungkan…';
+    try {
+      const r = await api({ aksi: 'p56_resi_masuk_hubungkan', noResi: resi, id }, 45000);
+      if (!r || !r.success) throw new Error((r && r.error) || 'Gagal menghubungkan');
+      if (r.ditemukan === false) { ps.textContent = r.pesan || (id + ' tidak ditemukan - cek lagi nomornya.'); bunyi('tetot'); return; }
+      bunyi('ok'); toast('Resi ' + resi + ' terhubung ke ' + (r.terhubungKe || id) + '.'); tutupLembar(); BERANDA.t = 0;
+      if (VIEW.aktif === 'daftar') DAFTAR.muat();
+      SCAN.riwayat.forEach(x => { if (x.k === kunci(resi) && x.mode === 'masuk') { x.belum = false; x.pesanan = { id: r.terhubungKe || id, sumber: r.jenis === 'retur' ? 'Retur' : 'Pembelian' }; if (x.id === SCAN.aktif) SCAN.gambar(x); } });
+      SCAN.renderRiwayat();
+    } catch (e) { ps.textContent = e.message; bunyi('tetot'); }
+  }
+};
+
+/* ============================ MEMO GUDANG (Paket 164) ============================
+   Tab Perlu Dicek / Cocok / Selisih / Selesai dari data yang sama dengan versi lama:
+   lihat_daftar_invoice_manual_checklist (status cek invoice) + lihat_daftar_memo_barang_masuk (memo yang sudah dibuat).
+   "Mulai Cek" membuka checklist lama dengan invoice itu langsung terpilih; "Catat memo" membuka modul memo lengkap. */
+const MEMO = {
+  tab: 'perlu', data: null, t: 0, req: 0,
+  pecah(t) { return String(t || '').split(/[,;\n\t]+/).map(x => x.trim()).filter(Boolean); },
+  awal() { try { const c = JSON.parse(localStorage.getItem('gd_memo_v1') || 'null'); if (c && Date.now() - c.t < 6 * 3600000) { this.data = c.d; this.t = 0; } } catch (e) { } },
+  buka(tab) { if (!izin('mintaStock')) { toast('Akun ini tidak punya izin memo gudang.', 'peringatan'); return; } if (tab) this.tab = tab; tampil('memo'); this.render(); this.muat(); },
+  async muat(paksa) {
+    if (!paksa && this.t && Date.now() - this.t < 30000) return;
+    const req = ++this.req;
+    try {
+      const [inv, memo] = await Promise.all([api({ aksi: 'lihat_daftar_invoice_manual_checklist' }, 45000), api({ aksi: 'lihat_daftar_memo_barang_masuk' }, 45000)]);
+      if (req !== this.req) return;
+      if (!inv || !inv.success) throw new Error((inv && inv.error) || 'Gagal memuat invoice');
+      const sudah = new Set(); ((memo && memo.success && memo.daftar) || []).forEach(m => { if (m.noInvoiceTerkait && m.noInvoiceTerkait !== '-') this.pecah(m.noInvoiceTerkait).forEach(x => sudah.add(x)); });
+      const semua = inv.daftar || [];
+      this.data = {
+        perlu: semua.filter(x => x.statusDicek === 'Belum Dicek' && !sudah.has(x.noInvoice)),
+        cocok: semua.filter(x => x.statusDicek === 'Cocok'),
+        selisih: semua.filter(x => /selisih/i.test(x.statusDicek || '')),
+        selesai: (memo && memo.success && memo.daftar) || []
+      };
+      this.t = Date.now();
+      try { localStorage.setItem('gd_memo_v1', JSON.stringify({ t: this.t, d: this.data })); } catch (e) { }
+    } catch (e) { if (req === this.req && !this.data) { $('m-isi').innerHTML = `<div class="kosong-kar"><img src="img/budi-bingung.webp" alt="" loading="lazy">Gagal memuat: ${E(e.message)}<button type="button" class="st ok" style="border:0;height:30px;margin-top:6px" data-aksi="memo-muat">Coba lagi</button></div>`; } return; }
+    if (VIEW.aktif === 'memo') this.render();
+  },
+  render() {
+    const d = this.data, n = k => d ? d[k].length : '…';
+    $('m-tab').innerHTML = [['perlu', 'Perlu Dicek'], ['cocok', 'Cocok'], ['selisih', 'Selisih'], ['selesai', 'Selesai']].map(([k, l]) => `<button type="button" role="tab" aria-selected="${this.tab === k}" class="${this.tab === k ? 'aktif' : ''}" data-aksi="memo-tab" data-tab="${k}">${l} (${n(k)})</button>`).join('');
+    const chip = $('m-chip').lastElementChild;
+    chip.textContent = !d ? 'Memuat…' : d.perlu.length ? d.perlu.length + ' invoice pending perlu dicek' : 'Semua invoice pembelian sudah dicek';
+    if (!d) { $('m-isi').innerHTML = [1, 2].map(() => '<div class="kartu-memo"><span class="skel" style="display:block;height:14px;width:60%"></span><span class="skel" style="display:block;height:12px;width:40%;margin-top:10px"></span><span class="skel" style="display:block;height:12px;width:80%;margin-top:10px"></span></div>').join(''); return; }
+    const q = ($('m-cari').value || '').trim().toLowerCase();
+    let L = d[this.tab];
+    if (q) L = L.filter(x => [x.noInvoice, x.namaSupplier, x.noMemo, x.noInvoiceTerkait, x.dicatatOleh].some(v => String(v || '').toLowerCase().includes(q)));
+    if (!L.length) { $('m-isi').innerHTML = `<div class="kosong-kar"><img src="img/${this.tab === 'perlu' && !q ? 'budi-sukses' : 'duo-kosong'}.webp" alt="" loading="lazy">${q ? 'Tidak ada yang cocok dengan pencarian.' : this.tab === 'perlu' ? 'Semua invoice pembelian sudah dicek.' : 'Belum ada data di tab ini.'}</div>`; return; }
+    const salin = v => `<button type="button" class="salin" data-aksi="salin-resi" data-resi="${E(v)}" aria-label="Salin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button>`;
+    const pin = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>';
+    const rp = v => 'Rp ' + Number(v || 0).toLocaleString('en-US') + ',-';
+    $('m-isi').innerHTML = L.slice(0, 60).map(x => {
+      if (this.tab === 'selesai') {
+        const batal = /^Dibatalkan/.test(String(x.status || ''));
+        return `<div class="kartu-memo"><div class="km-atas"><b>Memo: ${E(x.noMemo)}</b>${salin(x.noMemo)}<small>${E(x.tanggal || '')}</small></div>
+          <div class="km-baris"><span>Invoice ${E(x.noInvoiceTerkait || '-')}</span><span>${E(x.dicatatOleh || '')}</span></div>
+          <span class="km-status ${batal ? 'batal' : 'selesai'}"><i></i>${E(x.status || 'Selesai')}</span>
+          <div class="km-bawah"><button type="button" data-aksi="memo-detail" data-memo="${E(x.noMemo)}">Detail</button></div></div>`;
+      }
+      const st = this.tab === 'perlu' ? ['perlu', 'Perlu Dicek · Menunggu Cocok'] : this.tab === 'cocok' ? ['cocok', 'Cocok · Selesai Diinput'] : ['selisih', 'Ada Selisih'];
+      const item = (x.p55Item || []).slice(0, 6), tot = item.reduce((a, b) => a + (Number(b[1]) || 0), 0);
+      return `<div class="kartu-memo"><div class="km-atas"><b>${E(x.noInvoice)}</b>${salin(x.noInvoice)}<small>${E(x.tanggal || '')}</small></div>
+        <div class="km-baris"><span class="sup">${pin}${E(x.namaSupplier || '-')}</span><span class="tag">Pembelian</span></div>
+        <div class="km-baris"><span>${tot ? 'Total: ' + fmt(tot) + ' pcs' : ''}</span><span>${rp(x.total)}</span></div>
+        <span class="km-status ${st[0]}"><i></i>${st[1]}</span>
+        ${item.length ? `<ol>${item.map(it => `<li>${E(it[0])}: ${fmt(it[1])} pcs</li>`).join('')}${(x.p55Item || []).length > 6 ? `<li>+${x.p55Item.length - 6} barang lain</li>` : ''}</ol>` : ''}
+        <div class="km-bawah">${this.tab === 'perlu' ? '<span>Cocokkan barang datang dengan invoice fisik</span>' : ''}${this.tab === 'perlu' ? `<button type="button" class="oranye" data-aksi="memo-cek" data-inv="${E(x.noInvoice)}">Mulai Cek</button>` : ''}<button type="button" data-aksi="memo-inv" data-inv="${E(x.noInvoice)}">Detail</button></div></div>`;
+    }).join('') + (L.length > 60 ? `<div class="segar">Menampilkan 60 dari ${L.length} - ketik di kotak cari untuk yang lain.</div>` : '');
+  },
+  async detailInvoice(no) {
+    lembar(`<div class="det"><div class="det-kepala"><span class="st info">Invoice</span><code>${E(no)}</code></div><div class="det-info">${[60, 45, 70].map(w => `<span class="skel" style="width:${w}%;height:14px;display:block;margin:7px 0"></span>`).join('')}</div></div>`);
+    try {
+      const r = await api({ aksi: 'lihat_detail_invoice_manual_checklist', noInvoice: no }, 45000);
+      if (!r || !r.success) throw new Error((r && r.error) || 'Gagal memuat');
+      const L = r.daftar || [], inv = (this.data ? [].concat(this.data.perlu, this.data.cocok, this.data.selisih) : []).find(x => x.noInvoice === no) || {};
+      $('lembar-isi').querySelector('.det').innerHTML = `<div class="det-kepala"><span class="st info">Invoice</span><code>${E(no)}</code></div>
+        <div class="det-info"><span>Supplier</span><b>${E(inv.namaSupplier || '-')}</b><span>Tanggal</span><b>${E(inv.tanggal || '-')}</b><span>Status</span><b>${E(inv.statusDicek || '-')}</b></div>
+        <div class="tbl-item">${L.length ? L.map(it => `<div><span>${E(it.nama || it.sku)}<small>${E(it.sku || '')}</small></span><b>×${fmt(it.qtyInvoice)}</b></div>`).join('') : '<div><span>Belum ada barang tercatat.</span></div>'}</div>
+        ${inv.statusDicek === 'Belum Dicek' ? `<button type="button" class="det-tombol" style="background:#C2582F" data-aksi="memo-cek" data-inv="${E(no)}">Mulai Cek</button>` : ''}`;
+    } catch (e) { const w = $('lembar-isi').querySelector('.det-info'); if (w) w.innerHTML = `<span>Gagal</span><b>${E(e.message)}</b>`; }
+  },
+  async detailMemo(no) {
+    lembar(`<div class="det"><div class="det-kepala"><span class="st kirim">Memo</span><code>${E(no)}</code></div><div class="det-info">${[60, 45].map(w => `<span class="skel" style="width:${w}%;height:14px;display:block;margin:7px 0"></span>`).join('')}</div></div>`);
+    try {
+      const r = await api({ aksi: 'lihat_detail_memo_barang_masuk', noMemo: no }, 45000);
+      if (!r || !r.success) throw new Error((r && r.error) || 'Gagal memuat');
+      const m = r.memo || {}, L = r.item || [];
+      $('lembar-isi').querySelector('.det').innerHTML = `<div class="det-kepala"><span class="st kirim">Memo</span><code>${E(no)}</code></div>
+        <div class="det-info"><span>Status</span><b>${E(m.status || '-')}</b><span>Dicatat</span><b>${E(m.tanggal || '-')}${m.dicatatOleh ? ' · ' + E(m.dicatatOleh) : ''}</b><span>Invoice</span><b>${E(m.noInvoiceTerkait || '-')}</b>${m.noSuratJalan ? `<span>Surat jalan</span><b>${E(m.noSuratJalan)}</b>` : ''}</div>
+        <div class="tbl-item">${L.map(it => `<div><span>${E(it.nama || it.sku)}<small>${E(it.sku || '')}${it.catatan ? ' · ' + E(it.catatan) : ''}</small></span><b>×${fmt(it.qty)}</b></div>`).join('') || '<div><span>Tidak ada barang.</span></div>'}</div>`;
+    } catch (e) { const w = $('lembar-isi').querySelector('.det-info'); if (w) w.innerHTML = `<span>Gagal</span><b>${E(e.message)}</b>`; }
+  }
+};
+
+/* ============================ BERANDA ============================ */
+const BERANDA = {
+  d: null, t: 0, muatJalan: false,
+  awal() { try { const c = JSON.parse(localStorage.getItem('gd_beranda_v1') || 'null'); if (c && c.hari === new Date().toDateString()) this.d = c.d; } catch (e) { } this.render(); },
+  async muat(paksa) {
+    this.render();
+    if (this.muatJalan || (!paksa && Date.now() - this.t < 20000)) return;
+    this.muatJalan = true;
+    try {
+      const r = await api({ aksi: 'p86_beranda_hp' }, 25000);
+      if (r && r.success) { this.d = r; this.t = Date.now(); try { localStorage.setItem('gd_beranda_v1', JSON.stringify({ hari: new Date().toDateString(), d: r })); } catch (e) { } }
+    } catch (e) { } finally { this.muatJalan = false; }
+    if (VIEW.aktif === 'beranda') this.render();
+  },
+  render() {
+    const d = this.d || {}, now = new Date(), jam = now.getHours();
+    $('b-tgl').textContent = now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' }) + ' · ' + namaToko();
+    $('b-halo').textContent = (jam < 11 ? 'Selamat pagi' : jam < 15 ? 'Selamat siang' : jam < 18 ? 'Selamat sore' : 'Selamat malam') + (namaDepan() ? ', ' + namaDepan() : '');
+    const kel = Number(d.keluar) || 0, sisa = Number(d.perluKirim) || 0, tot = kel + sisa;
+    const angka = $('b-keluar'); angka.textContent = this.d ? fmt(d.keluar) : '–'; angka.classList.toggle('skel', !this.d);
+    $('b-keluar-ket').textContent = d.perluKirim != null ? 'dari ' + fmt(tot) + ' paket sudah discan keluar' : 'resi discan keluar hari ini';
+    $('b-bar').style.width = (tot ? Math.min(100, Math.round(kel / tot * 100)) : (kel ? 100 : 0)) + '%';
+    $('b-hero-ket').textContent = d.perluKirim == null ? 'Ketuk untuk mulai scan resi keluar' : sisa ? sisa + ' pesanan lagi belum discan keluar' : (kel ? 'Semua pesanan siap kirim sudah discan' : 'Belum ada pesanan yang perlu dikirim');
+    const tile = (warna, t, n, sat, aksi) => (n === null || n === undefined) && this.d ? '' : `<button type="button" class="tile" data-aksi="${aksi}"><span class="t"><i style="background:${warna}"></i>${t}</span><b class="${this.d ? '' : 'skel'}">${fmt(n)}${sat ? `<small>${sat}</small>` : ''}</b></button>`;
+    $('b-grid').innerHTML = tile('#E0B03F', 'Resi pending', d.pending, '', 'daftar:pending') + tile('#E07F63', 'Retur masuk', d.retur, 'hari ini', 'daftar:masuk')
+      + tile('#A78BFA', 'Memo perlu dicek', d.memoCek, 'invoice', 'memo') + tile('#5B9BE0', 'Pembelian masuk', d.stock, 'hari ini', 'daftar:masuk');
+    const tugas = [], row = (bg, warna, ik, judul, ket, aksi) => `<button type="button" data-aksi="${aksi}"><span class="ik" style="background:${bg};color:${warna}">${ik}</span><span class="tx"><b>${judul}</b><small>${ket}</small></span><span class="chev" aria-hidden="true">›</span></button>`;
+    if (d.memoCek) tugas.push(row('rgba(167,139,250,.16)', '#7C5CD6', IK.kotak, fmt(d.memoCek) + ' invoice pembelian menunggu dicek', d.memoContoh || 'Cocokkan barang datang dengan invoice', 'memo'));
+    if (sisa) tugas.push(row('rgba(47,181,125,.14)', '#2F7D4C', IK.naik, fmt(sisa) + ' pesanan belum discan keluar', 'Scan saat paket diserahkan ke kurir', 'scan:keluar'));
+    if (d.pending) tugas.push(row('rgba(224,176,63,.18)', '#A06A12', IK.jam, fmt(d.pending) + ' resi pending belum dijemput', 'Scan keluar lagi saat kurir menjemput', 'daftar:pending'));
+    if (d.retur) tugas.push(row('rgba(224,127,99,.16)', '#C0563A', IK.balik, fmt(d.retur) + ' retur masuk hari ini', 'Periksa kondisi barang retur', 'daftar:masuk'));
+    $('b-tugas').innerHTML = tugas.join('') || `<div class="beres">${this.d ? 'Semua beres untuk saat ini' : 'Memuat…'}</div>`;
+    let tutupSaran = false; try { tutupSaran = localStorage.getItem('gd_pwa_saran') === 'tutup'; } catch (e) { }
+    $('b-pasang').hidden = tutupSaran || pwaPerangkat().terpasang;
+    $('b-segar').textContent = d.waktu ? 'Diperbarui ' + new Date(d.waktu).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '';
+    if (VIEW.aktif === 'scan') SCAN.chipBanner();
+  }
+};
+
+/* ============================ MESIN SCAN ============================
+   Akar masalah lama (index.html): (1) hasil batch hanya MENGUBAH status bila ada duplikat - peringatan "sudah discan" dari scan
+   sebelumnya tetap tampil saat resi baru berhasil; (2) 5 lapis pembungkus startScan + antrean debounce + kamera yang dipasang ulang
+   bisa menembak resi yang sama dua kali. Di sini: SATU pintu (gdTerima), kunci kode kembar, setiap scan baru MENGHAPUS kartu hasil
+   lama dulu, dan jawaban server hanya boleh menggambar kartu bila nomor urutnya masih yang terbaru. */
+const SCAN = {
+  mode: 'keluar', urut: 0, aktif: 0, terakhir: { k: '', t: 0 },
+  sesi: new Map(),       // mode|kunci -> item (dobel scan dikenali tanpa server)
+  riwayat: [],           // item terbaru di depan (maks 40)
+  antre: [], jalan: false, coba: 0, timerUlang: 0,
+  peta: new Map(), petaT: 0, petaJalan: null, daftarPK: [], // resi -> pesanan (perlu dikirim) untuk tampilan instan
+  KUNCI_ANTRE: 'gd_antre_v1',
+  mulai(mode) {
+    if (mode === 'keluar' && !izin('scanResiKeluar')) { toast('Akun ini tidak punya izin scan resi keluar.', 'peringatan'); return; }
+    if (mode === 'pending' && !izin('scanResiKeluar')) { toast('Akun ini tidak punya izin resi pending.', 'peringatan'); return; }
+    if (mode === 'masuk' && !(izin('scanResiMasuk') || izin('mintaStock'))) { toast('Akun ini tidak punya izin scan resi masuk.', 'peringatan'); return; }
+    this.mode = mode; this.aktif = 0; // ganti layar = kartu hasil lama tidak berlaku
+    $('s-judul').textContent = { keluar: 'Resi keluar', masuk: 'Resi masuk', pending: 'Resi pending' }[mode];
+    $('s-sub').textContent = { keluar: 'Scan saat paket diserahkan ke kurir', masuk: 'Scan resi retur & paket masuk ke gudang', pending: 'Paket sudah dikemas, belum dijemput kurir' }[mode];
+    $('s-kar').src = 'img/' + { keluar: 'budi-scan', masuk: 'budi-cek', pending: 'budi-kirim' }[mode] + '.webp';
+    this.chipBanner();
+    $('s-input').value = '';
+    this.kosongkan();
+    this.renderRiwayat(); this.renderHarus();
+    tampil('scan');
+    if (mode === 'keluar') this.siapkanPeta(false).then(() => this.renderHarus());
+    setTimeout(() => { try { $('s-input').focus({ preventScroll: true }); } catch (e) { } }, 60);
+  },
+  chipBanner() {
+    const d = BERANDA.d || {}, c = $('s-chip').lastElementChild, sesi = this.riwayat.filter(x => x.mode === this.mode && (x.status === 'ok' || x.status === 'info')).length;
+    if (this.mode === 'keluar') { const kel = (Number(d.keluar) || 0), tot = kel + (Number(d.perluKirim) || 0); c.textContent = d.keluar == null ? (sesi ? sesi + ' resi tersimpan sesi ini' : 'Siap scan resi keluar') : fmt(kel) + ' dari ' + fmt(tot) + ' paket sudah discan keluar'; }
+    else if (this.mode === 'masuk') c.textContent = d.retur == null ? 'Retur & pembelian dikenali otomatis' : fmt(d.retur) + ' retur masuk hari ini perlu diperiksa';
+    else c.textContent = d.pending == null ? 'Tandai paket yang belum dijemput' : fmt(d.pending) + ' resi pending belum dijemput';
+  },
+  kosongkan() {
+    const h = $('s-hasil'); h.className = 'hasil kosong'; h.innerHTML = this.mode === 'masuk' ? 'Scan resi paket yang datang - sistem mengenali retur / pembelian otomatis.' : this.mode === 'pending' ? 'Scan resi yang sudah dikemas tapi belum dijemput kurir.' : 'Arahkan scanner / kamera ke barcode resi, atau ketik lalu tekan SCAN.';
+  },
+  async siapkanPeta(paksa) {
+    if (this.petaJalan || (!paksa && Date.now() - this.petaT < 180000)) return this.petaJalan || Promise.resolve();
+    this.petaJalan = (async () => {
+      try {
+        const r = await api({ aksi: 'cek_p100_perlu_kirim' }, 30000);
+        if (r && r.success) {
+          const m = new Map();
+          (r.daftar || []).forEach(o => { const k = kunci(o.resi); if (k) m.set(k, o); const ki = kunci(o.id); if (ki && !m.has(ki)) m.set(ki, o); });
+          this.peta = m; this.petaT = Date.now(); this.daftarPK = r.daftar || [];
+        }
+      } catch (e) { } finally { this.petaJalan = null; }
+    })();
+    return this.petaJalan;
+  },
+  /* ---------- satu-satunya pintu masuk kode (keyboard, scanner USB/Bluetooth, kamera) ---------- */
+  terima(kode, sumber) {
+    kode = String(kode || '').trim().replace(/\s+/g, '');
+    if (kode.length < 4) return;
+    const k = kunci(kode), now = Date.now();
+    if (k === this.terakhir.k && now - this.terakhir.t < 1500) return; // kamera menangkap barcode yang sama berkali-kali
+    this.terakhir = { k, t: now };
+    const id = ++this.urut; this.aktif = id; // hanya scan terbaru yang boleh menggambar kartu hasil
+    const mode = this.mode, sk = mode + '|' + k, lama = this.sesi.get(sk);
+    if (sumber === 'kamera') { const kam = $('s-kamera'); kam.classList.remove('kilat'); void kam.offsetWidth; kam.classList.add('kilat'); }
+    if (lama && lama.status !== 'err') { // sudah pernah di sesi ini -> tidak dikirim lagi
+      const dup = Object.assign({}, lama, { id, ulang: true });
+      this.gambar(dup); bunyi('tetot');
+      return;
+    }
+    const it = { id, kode, k, mode, status: mode === 'masuk' ? 'kirim' : 'kirim', t: now, jam: jamSkr(), pesanan: mode !== 'masuk' ? this.peta.get(k) || null : null };
+    this.sesi.set(sk, it); this.riwayat.unshift(it); if (this.riwayat.length > 40) this.riwayat.length = 40;
+    this.gambar(it); this.renderRiwayat(); if (mode === 'keluar') this.renderHarus();
+    KAM.sentuh();
+    bunyi('ok'); // langsung "tit": resi sudah tercatat di HP
+    if (mode === 'masuk') { this.masuk(it); return; }
+    this.antre.push(it); this.simpanAntre(); this.pompa();
+  },
+  /* ---------- kirim berurutan; sinyal putus = tetap di antrean HP ---------- */
+  async pompa() {
+    if (this.jalan || !this.antre.length) return;
+    this.jalan = true; clearTimeout(this.timerUlang); this.timerUlang = 0;
+    try {
+      while (this.antre.length) {
+        const kumpulan = this.antre.filter(x => x.mode === this.antre[0].mode).slice(0, 10);
+        const mode = kumpulan[0].mode;
+        kumpulan.forEach(x => { x.status = 'kirim'; if (x.id === this.aktif) this.gambar(x); });
+        let r;
+        try {
+          if (mode === 'pending') r = { success: true, hasil: [await this.kirimPending(kumpulan[0])] };
+          else if (kumpulan.length === 1) { const s = await api({ aksi: 'scan', tipe: 'keluar', noResi: kumpulan[0].kode }, 45000); r = { success: true, hasil: [Object.assign({ noResi: kumpulan[0].kode }, s)] }; }
+          else r = await api({ aksi: 'scan_batch', tipe: 'keluar', daftarNoResi: kumpulan.map(x => x.kode) }, 90000);
+        } catch (e) {
+          kumpulan.forEach(x => { x.status = 'antre'; x.pesanErr = e.message; if (x.id === this.aktif) this.gambar(x); });
+          this.coba++; this.timerUlang = setTimeout(() => this.pompa(), Math.min(30000, 2000 * this.coba));
+          break;
+        }
+        this.coba = 0;
+        if (r && r.sibuk) { this.timerUlang = setTimeout(() => this.pompa(), 3000); break; }
+        const hasil = (r && r.hasil) || [], belum = new Set((r && r.belumDiproses) || []);
+        kumpulan.forEach((x, i) => {
+          if (belum.has(x.kode)) return;
+          const h = hasil.find(z => kunci(z.noResi) === x.k) || hasil[i] || (r && !r.success ? { success: false, error: r.error } : null);
+          this.antre = this.antre.filter(z => z !== x);
+          this.terapkan(x, h || { success: false, error: 'Tidak ada jawaban untuk resi ini' });
+        });
+        this.simpanAntre(); this.renderRiwayat(); this.renderHarus();
+      }
+    } finally { this.jalan = false; }
+    if (this.antre.length && !this.timerUlang) this.timerUlang = setTimeout(() => this.pompa(), 1500);
+  },
+  async kirimPending(x) {
+    const d = await api({ aksi: 'tandai_pending', noResi: x.kode }, 30000);
+    return Object.assign({ noResi: x.kode, pending: true }, d);
+  },
+  terapkan(x, h) {
+    if (h && h.pesanan && !x.pesanan) x.pesanan = { id: h.pesanan.noInvoice, sumber: h.pesanan.sumber, status: h.pesanan.status, items: [] };
+    if (h && h.kurir) x.kurir = h.kurir;
+    if (h && h.row) x.row = h.row;
+    if (h && h.success) {
+      x.status = 'ok';
+      if (x.mode === 'keluar' && !x.pesanan) x.belumTerhubung = true; // tetap tercatat; tersambung otomatis saat data pesanan masuk (logika peta resi yang ada)
+      x.ket = h.pending ? (h.statusBaru === 'Pending' ? 'Ditandai pending' : 'Pending diselesaikan') : h.pendingDiselesaikan ? 'Pending selesai - resi terkirim' : h.jenisPengiriman === 'kilat' ? 'Pengiriman kilat · reservasi ' + (h.noReservasi || '') : '';
+    } else if (h && h.duplicate) { x.status = 'dup'; x.ket = 'Sudah tercatat sebelumnya di server'; }
+    else { x.status = 'err'; x.ket = (h && h.error) || 'Gagal menyimpan'; }
+    if (x.id === this.aktif) { this.gambar(x); if (x.status !== 'ok') bunyi('tetot'); }
+    else if (x.status === 'err') toast('Resi ' + x.kode + ' gagal: ' + x.ket, 'err');
+    if (x.status === 'ok') { BERANDA.t = 0; }
+  },
+  simpanAntre() {
+    try {
+      const s = this.antre.map(x => ({ kode: x.kode, mode: x.mode, t: x.t, email: USER && USER.email }));
+      if (s.length) localStorage.setItem(this.KUNCI_ANTRE, JSON.stringify(s)); else localStorage.removeItem(this.KUNCI_ANTRE);
+    } catch (e) { }
+  },
+  pulihkan() {
+    try {
+      const s = JSON.parse(localStorage.getItem(this.KUNCI_ANTRE) || '[]');
+      s.forEach(z => {
+        if (!z || !z.kode || (USER && z.email && z.email !== USER.email) || Date.now() - (z.t || 0) > 3 * 86400000) return;
+        const it = { id: ++this.urut, kode: z.kode, k: kunci(z.kode), mode: z.mode || 'keluar', status: 'antre', t: z.t, jam: new Date(z.t).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }), pulih: true };
+        this.sesi.set(it.mode + '|' + it.k, it); this.riwayat.push(it); this.antre.push(it);
+      });
+      if (this.antre.length) { toast(this.antre.length + ' resi dari sesi sebelumnya dikirim ulang.'); this.pompa(); }
+    } catch (e) { }
+  },
+  /* ---------- resi masuk: retur / pembelian / belum dikenal ---------- */
+  async masuk(it) {
+    // semua paket masuk LANGSUNG dicatat: retur -> scan retur, pembelian -> scan stock, belum dikenal -> simpan "Belum Terhubung"
+    // (dikenali & disambungkan otomatis oleh server, sama seperti alur lama P55/P56)
+    try {
+      const r = await api({ aksi: 'p55_resi_masuk_cek', noResi: it.kode }, 30000);
+      if (!r || !r.success) throw new Error((r && r.error) || 'Tidak ada jawaban server');
+      it.jenis = r.jenis;
+      if (r.jenis === 'retur') {
+        const rt = r.retur || {}, ps = r.pesanan || {};
+        it.pesanan = { id: rt.orderId || ps.noInvoice || '', sumber: rt.sumber || ps.sumber || '', pembeli: ps.pembeli || '', produk: rt.produk || '', alasan: rt.alasan || '', status: rt.status || ps.status || '' };
+        if (r.sudahRetur || rt.sudahDiterima) { it.status = 'dup'; it.ket = 'Retur ini sudah diterima sebelumnya'; }
+        else {
+          const s = await api({ aksi: 'scan', tipe: 'retur', noResi: it.kode }, 45000);
+          if (!s || !(s.success || s.duplicate)) throw new Error((s && s.error) || 'Gagal mencatat retur');
+          it.status = s.duplicate ? 'dup' : 'ok'; it.row = s.row;
+          it.ket = s.duplicate ? 'Resi retur sudah tercatat sebelumnya' : (s.returTikTokCocok ? 'Retur diterima · ditandai di ' + (it.pesanan.sumber || 'marketplace') : 'Retur diterima');
+        }
+      } else if (r.jenis === 'pembelian') {
+        const pb = r.pembelian || {};
+        it.pesanan = { id: (r.noInvoices || []).join(', '), sumber: 'Pembelian', supplier: pb.supplier || '' };
+        if (!r.sudahStock) { const s = await api({ aksi: 'scan', tipe: 'stock', noResi: it.kode }, 45000); if (!s || !(s.success || s.duplicate)) throw new Error((s && s.error) || 'Gagal mencatat paket pembelian'); }
+        it.status = r.sudahStock ? 'dup' : 'ok'; it.ket = r.sudahStock ? 'Paket pembelian ini sudah tercatat' : 'Paket pembelian diterima';
+        it.bisaCek = true;
+      } else {
+        const s = await api({ aksi: 'p56_resi_masuk_simpan', noResi: it.kode, cepat: true }, 30000);
+        if (!s || !s.success) throw new Error((s && s.error) || 'Gagal menyimpan resi');
+        it.status = s.duplicate ? 'dup' : 'ok'; it.belum = true;
+        it.ket = s.duplicate ? 'Resi ini sudah tersimpan sebelumnya' : 'Tercatat · belum dikenal';
+      }
+    } catch (e) { it.status = 'err'; it.ket = e.message || String(e); }
+    if (it.id === this.aktif) { this.gambar(it); if (it.status !== 'ok') bunyi('tetot'); }
+    this.renderRiwayat(); if (it.status === 'ok') BERANDA.t = 0;
+  },
+  async hubungkan(it, id) {
+    id = String(id || '').trim(); if (!id) return;
+    it.status = 'kirim'; if (it.id === this.aktif) this.gambar(it);
+    try {
+      const r = await api({ aksi: 'p56_resi_masuk_hubungkan', noResi: it.kode, id }, 45000);
+      if (!r || !r.success) throw new Error((r && r.error) || 'Gagal menghubungkan');
+      if (r.ditemukan === false) { it.status = 'err'; it.ket = r.pesan || (id + ' tidak ditemukan'); }
+      else { it.status = 'ok'; it.belum = false; it.ket = 'Terhubung ke ' + (r.jenis === 'retur' ? 'retur ' : 'pembelian ') + (r.terhubungKe || id); it.pesanan = { id: r.terhubungKe || id, sumber: r.jenis === 'retur' ? 'Retur' : 'Pembelian' }; }
+    } catch (e) { it.status = 'err'; it.ket = e.message; }
+    if (it.id === this.aktif) this.gambar(it); this.renderRiwayat();
+  },
+  async ubahResi(it) {
+    const baru = prompt('Perbaiki No Resi (kalau salah scan / ketik):', it.kode); if (!baru || !baru.trim() || baru.trim() === it.kode) return;
+    try {
+      const r = await api({ aksi: 'edit_no_resi', tipe: 'keluar', row: it.row, noResi: baru.trim() }, 30000);
+      if (!r || !r.success) throw new Error((r && r.error) || 'Gagal memperbaiki');
+      this.sesi.delete(it.mode + '|' + it.k); it.kode = baru.trim(); it.k = kunci(it.kode); this.sesi.set(it.mode + '|' + it.k, it);
+      if (r.kurir) it.kurir = r.kurir; it.ket = 'No resi diperbaiki'; toast('No resi diperbaiki.');
+    } catch (e) { toast(e.message, 'err'); }
+    if (it.id === this.aktif) this.gambar(it); this.renderRiwayat();
+  },
+  /* ---------- kartu hasil: dibuat ULANG total tiap kali (tidak ada sisa scan lama) ---------- */
+  gambar(it) {
+    const h = $('s-hasil'), s = it.status, mode = it.mode;
+    // scan langsung "TERCATAT" di HP (antrean tersimpan) - kirim ke server berjalan di belakang
+    const label = it.ulang ? (s === 'kirim' || s === 'antre' ? 'Resi ini sedang disimpan' : 'Sudah discan di sesi ini')
+      : s === 'kirim' ? (mode === 'masuk' ? 'Memeriksa paket…' : mode === 'pending' ? 'Tercatat · menandai pending' : 'Tercatat · menyimpan')
+      : s === 'antre' ? 'Tercatat di HP · menunggu sinyal'
+      : s === 'ok' ? (it.mode === 'masuk' && it.jenis === 'retur' ? 'Retur masuk / terverifikasi' : it.ket || (mode === 'pending' ? 'Ditandai pending' : it.belumTerhubung ? 'Tersimpan' : 'Tersedia / tersimpan'))
+      : s === 'dup' ? (it.ket || 'Resi sudah discan sebelumnya') : s === 'info' ? it.ket : (it.ket || 'Gagal');
+    const retur = !it.ulang && s === 'ok' && it.mode === 'masuk' && it.jenis === 'retur';
+    const kelas = it.ulang ? 'dup' : retur ? 'info' : s;
+    const lencana = kelas === 'kirim' ? '<span class="putar" aria-hidden="true"></span>' : kelas === 'ok' ? IK.cek : kelas === 'dup' ? IK.seru : kelas === 'err' ? IK.x : kelas === 'antre' ? IK.awan : IK.info;
+    const chipSt = { ok: ['ok', mode === 'pending' ? 'Pending' : 'Tersimpan'], dup: ['dup', 'Sudah ada'], err: ['err', 'Gagal'], kirim: ['kirim', 'Menyimpan'], antre: ['antre', 'Menunggu'], info: ['info', 'Perlu dicek'] }[kelas] || ['kirim', ''];
+    if (kelas === 'ok' && (it.belumTerhubung || it.belum)) chipSt[0] = 'info', chipSt[1] = 'Belum terhubung';
+    if (retur) chipSt[0] = 'info', chipSt[1] = 'Retur masuk';
+    const p = it.pesanan, items = (p && p.items) || [];
+    const tag = [it.kurir ? `<span class="tag">${E(it.kurir)}</span>` : '', items.length ? `<span class="tag">${items.reduce((a, x) => a + (Number(x.qty) || 0), 0)} item</span>` : ''].join('');
+    let ket = '';
+    if (p && (p.id || p.sumber)) ket = `<div class="pesanan">${p.id ? `No Pesanan <b>${E(p.id)}</b>` : ''}${p.id && p.sumber ? ' · ' : ''}${E(p.sumber || '')}</div>`;
+    else if (mode === 'keluar' && (s === 'kirim' || s === 'antre')) ket = '<div class="pesanan">Mencari no pesanan…</div>';
+    else if ((mode === 'keluar' && it.belumTerhubung && s === 'ok') || (mode === 'masuk' && it.belum && s === 'ok')) ket = '<div class="pesanan">Belum ada pesanan dengan resi ini - <b>tetap tercatat</b>, tersambung otomatis saat data ' + (mode === 'masuk' ? 'retur / pembelian' : 'pesanan') + ' masuk.</div>';
+    const ekstra = p ? [p.pembeli ? 'Pembeli: ' + p.pembeli : '', p.supplier ? 'Supplier: ' + p.supplier : '', p.produk ? 'Isi: ' + p.produk : '', p.alasan ? 'Alasan: ' + p.alasan : ''].filter(Boolean) : [];
+    const baris = items.slice(0, 4).map((x, i) => `<div><span>${E(fmt(x.qty))}× ${E(x.nama || x.sku)}</span><span>${i === 0 ? E(it.jam || '') : ''}</span></div>`).join('')
+      + (items.length > 4 ? `<div><span>+${items.length - 4} barang lain</span><span></span></div>` : '')
+      + ekstra.map((x, i) => `<div><span>${E(x)}</span><span>${!items.length && i === 0 ? E(it.jam || '') : ''}</span></div>`).join('');
+    const meta = !items.length && !ekstra.length && it.jam ? `<div class="meta">${it.ulang ? 'Pertama discan ' : 'Discan '}${E(it.jam)}</div>` : (it.ulang && it.jam ? `<div class="meta">Pertama discan ${E(it.jam)}</div>` : '');
+    const aksi = [];
+    if (!it.ulang && it.bisaCek) aksi.push(`<button type="button" class="oranye" data-aksi="modul:checklist">Cek barang (checklist)</button>`);
+    if (!it.ulang && it.belum && s === 'ok') aksi.push(`<input id="s-hub-${it.id}" placeholder="ID pesanan / No invoice (opsional)" autocapitalize="characters"><button type="button" data-aksi="hubungkan" data-id="${it.id}">Hubungkan</button>`);
+    if (!it.ulang && s === 'err') aksi.push(`<button type="button" class="utama" data-aksi="ulang" data-id="${it.id}">Coba lagi</button>`);
+    const ubah = !it.ulang && s === 'ok' && mode === 'keluar' && it.row ? `<button type="button" class="ubah" data-aksi="ubah-resi" data-id="${it.id}" aria-label="Perbaiki no resi" title="Perbaiki no resi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg></button>` : '';
+    h.className = 'hasil baru ' + kelas;
+    h.innerHTML = `<div class="kepala"><span class="lencana">${lencana}</span><span class="status">${E(label)}</span>${chipSt[1] ? `<span class="st ${chipSt[0]}">${chipSt[1]}</span>` : ''}${ubah}</div>`
+      + `<div class="isi"><div class="ringkas" data-aksi="detail" data-resi="${E(it.kode)}" data-jm="${it.mode === 'masuk' && it.belum ? 'belum' : ''}" data-mode="${it.mode}" title="Ketuk untuk lihat pesanan"><div class="resi"><b>${E(it.kode)}</b>${tag}</div>${ket}${baris ? `<div class="barang">${baris}</div>` : ''}${meta}</div>${aksi.length ? `<div class="aksi">${aksi.join('')}</div>` : ''}</div>`;
+    h.dataset.id = it.id;
+  },
+  renderRiwayat() {
+    const w = $('s-riwayat'), mode = this.mode, rows = this.riwayat.filter(x => x.mode === mode);
+    const n = { ok: 0, dup: 0, err: 0, tunggu: 0 };
+    rows.forEach(x => { if (x.status === 'ok' || x.status === 'info') n.ok++; else if (x.status === 'dup') n.dup++; else if (x.status === 'err') n.err++; else n.tunggu++; });
+    w.hidden = !rows.length; if (!rows.length) { w.innerHTML = ''; return; }
+    const lbl = { ok: 'Tersimpan', dup: 'Sudah ada', err: 'Gagal', kirim: 'Menyimpan', antre: 'Menunggu', info: 'Perlu dicek' };
+    const ring = [n.tunggu ? n.tunggu + ' menunggu' : '', n.dup ? n.dup + ' dobel' : '', n.err ? n.err + ' gagal' : ''].filter(Boolean).join(' · ');
+    w.innerHTML = `<div class="kepala-l"><span class="jdl"><i style="background:var(--hijau)"></i>${mode === 'masuk' ? n.ok + ' paket masuk diterima' : mode === 'pending' ? n.ok + ' ditandai pending' : n.ok + ' tersimpan'}${ring ? `<small>· ${ring}</small>` : ''}</span>${this.antre.length ? `<button type="button" data-aksi="kirim-ulang" aria-label="Kirim ulang sekarang" title="Kirim ulang sekarang">${IK.ulang}</button>` : ''}</div>`
+      + rows.slice(0, 30).map(x => `<div class="baris" data-aksi="detail" data-resi="${E(x.kode)}" data-jm="${x.mode === 'masuk' && x.belum ? 'belum' : ''}" data-mode="${x.mode}"><code>${E(x.kode)}</code><span class="st ${x.status}">${lbl[x.status] || x.status}${x.status === 'err' ? `<button type="button" data-aksi="ulang" data-id="${x.id}">Ulang</button>` : ''}</span><small>${E(x.jam || '')}${x.pesanan && x.pesanan.id ? ' · ' + E(x.pesanan.id) : ''}${x.pesanan && x.pesanan.sumber ? ' · ' + E(x.pesanan.sumber) : ''}</small></div>`).join('')
+      + (rows.length > 30 ? `<div class="lagi">+${rows.length - 30} resi lain - lihat di menu Resi</div>` : '');
+  },
+  /* daftar "Harus discan keluar": pesanan siap kirim yang belum discan (hilang satu per satu saat discan) */
+  renderHarus() {
+    const w = $('s-harus');
+    if (this.mode !== 'keluar' || !this.petaT) { w.hidden = true; return; }
+    const sudah = new Set(this.riwayat.filter(x => x.mode === 'keluar' && (x.status === 'ok' || x.status === 'dup' || x.status === 'kirim' || x.status === 'antre')).map(x => x.k));
+    const belum = this.daftarPK.filter(o => !sudah.has(kunci(o.resi)));
+    const nSudah = this.daftarPK.length - belum.length;
+    w.hidden = false;
+    w.innerHTML = `<div class="kepala-l"><span class="jdl">Harus discan keluar<small>${belum.length} belum · ${nSudah} sudah</small></span><button type="button" data-aksi="segar-harus" aria-label="Muat ulang daftar" title="Muat ulang daftar">${IK.ulang}</button></div>`
+      + (belum.length ? belum.slice(0, 30).map(o => `<div class="baris"${o.resi ? ` data-aksi="detail" data-resi="${E(o.resi)}" data-mode="keluar"` : ''}><code>${E(o.resi || '(belum ada resi)')}</code><span class="st info">${E(o.sumber || '')}</span><small>${E(o.id)}${(o.items || []).length ? ' · ' + E(o.items.map(x => fmt(x.qty) + '× ' + (x.nama || x.sku)).join(', ')) : ''}${o.kurir ? ' · ' + E(o.kurir) : ''}</small></div>`).join('') + (belum.length > 30 ? `<div class="lagi">+${belum.length - 30} lainnya</div>` : '') : '<div class="beres">Semua pesanan sudah discan keluar</div>');
+  },
+  ulang(id) {
+    const x = this.riwayat.find(z => z.id === id); if (!x || x.status !== 'err') return;
+    if (x.mode === 'masuk') { x.status = 'kirim'; x.id = ++this.urut; this.aktif = x.id; this.gambar(x); this.renderRiwayat(); this.masuk(x); return; }
+    x.status = 'antre'; x.id = ++this.urut; this.aktif = x.id; this.gambar(x);
+    this.antre.push(x); this.simpanAntre(); this.renderRiwayat(); this.pompa();
+  }
+};
+
+/* ============================ KAMERA ============================
+   Sama dengan versi sebelumnya: kamera = tombol di KANAN kotak No Resi (tap nyala, tap lagi mati), tampil MENEMPEL di bawah
+   kotak input (bukan popup), mati sendiri bila 10 dtk tanpa scan, switch Flash dipakai bersama Memo Gudang (mgm_flash_on).
+   BarcodeDetector bawaan (Android Chrome) bila ada - ringan; selain itu ZXing dimuat sekali saat pertama dibutuhkan. */
+const KAM = {
+  stream: null, det: null, zx: null, loop: 0, nyalaJalan: false, idle: 0, track: null,
+  flash() { try { return localStorage.getItem('mgm_flash_on') === '1'; } catch (e) { return false; } },
+  renderFlash() { const f = $('s-flash'); if (f) f.setAttribute('aria-pressed', this.flash() ? 'true' : 'false'); },
+  gantiFlash() { const on = !this.flash(); try { localStorage.setItem('mgm_flash_on', on ? '1' : '0'); } catch (e) { } this.renderFlash(); this.terapkanFlash(); toast(on ? 'Flash ON - menyala tiap kamera dibuka' : 'Flash OFF'); },
+  async terapkanFlash() {
+    const t = this.track; if (!t || !t.getCapabilities) return;
+    try { const cap = t.getCapabilities(); if (cap && cap.torch) await t.applyConstraints({ advanced: [{ torch: this.flash() }] }); else if (this.flash()) toast('HP ini tidak mendukung flash dari browser.', 'peringatan'); } catch (e) { }
+  },
+  sentuh() { clearTimeout(this.idle); if (this.stream || this.zx) this.idle = setTimeout(() => { this.mati(); toast('Kamera mati otomatis (10 dtk tanpa scan) - ketuk ikon kamera untuk menyalakan lagi.'); }, 10000); },
+  async nyala() {
+    if (this.nyalaJalan || this.stream || this.zx) return;
+    this.nyalaJalan = true;
+    const btn = $('s-kam'), box = $('s-kamera'), pesan = $('s-kam-pesan'), video = $('s-video');
+    try { $('s-input').blur(); } catch (e) { }
+    btn.setAttribute('aria-pressed', 'true'); box.hidden = false; $('s-auto').classList.remove('redup'); pesan.hidden = false; pesan.textContent = 'Menyalakan kamera…';
+    try {
+      if (!this.det && 'BarcodeDetector' in window) {
+        const fmtAda = await BarcodeDetector.getSupportedFormats().catch(() => []);
+        const ingin = ['code_128', 'code_39', 'code_93', 'ean_13', 'ean_8', 'qr_code', 'itf', 'codabar', 'upc_a', 'data_matrix'].filter(f => fmtAda.includes(f));
+        if (ingin.length) this.det = new BarcodeDetector({ formats: ingin });
+      }
+      if (this.det) {
+        this.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+        if (VIEW.aktif !== 'scan') { this.mati(); return; }
+        video.srcObject = this.stream; await video.play().catch(() => { });
+        this.track = this.stream.getVideoTracks()[0] || null;
+        pesan.hidden = true;
+        const putar = async () => {
+          if (!this.stream) return;
+          try { if (video.readyState >= 2) { const c = await this.det.detect(video); if (c && c.length) SCAN.terima(c[0].rawValue, 'kamera'); } } catch (e) { }
+          this.loop = setTimeout(putar, 120);
+        };
+        putar();
+      } else {
+        await muatZXing();
+        if (VIEW.aktif !== 'scan') { this.mati(); return; }
+        this.zx = new ZXing.BrowserMultiFormatReader();
+        await this.zx.decodeFromConstraints({ video: { facingMode: 'environment', width: { ideal: 1280 } } }, video, (res) => { if (res) SCAN.terima(res.getText(), 'kamera'); });
+        this.track = video.srcObject && video.srcObject.getVideoTracks ? video.srcObject.getVideoTracks()[0] : null;
+        pesan.hidden = true;
+      }
+      this.terapkanFlash(); this.sentuh();
+    } catch (e) {
+      pesan.hidden = false; pesan.textContent = /Permission|NotAllowed/i.test(e.name + e.message) ? 'Izin kamera ditolak - aktifkan di pengaturan browser, atau ketik No Resi di atas.' : 'Kamera tidak bisa dibuka: ' + (e.message || e);
+      this.mati(true);
+    } finally { this.nyalaJalan = false; }
+  },
+  mati(sisakanPesan) {
+    clearTimeout(this.loop); this.loop = 0; clearTimeout(this.idle);
+    if (this.stream) { this.stream.getTracks().forEach(t => t.stop()); this.stream = null; }
+    if (this.zx) { try { this.zx.reset(); } catch (e) { } this.zx = null; }
+    this.track = null;
+    const v = $('s-video'); if (v) v.srcObject = null;
+    const btn = $('s-kam'); if (btn) btn.setAttribute('aria-pressed', 'false'); const au = $('s-auto'); if (au) au.classList.add('redup');
+    if (!sisakanPesan) { const b = $('s-kamera'); if (b) b.hidden = true; }
+  },
+  sakelar() { if (this.stream || this.zx || this.nyalaJalan) this.mati(); else this.nyala(); }
+};
+let ZX_JANJI = null;
+function muatZXing() {
+  if (window.ZXing && ZXing.BrowserMultiFormatReader) return Promise.resolve();
+  if (ZX_JANJI) return ZX_JANJI;
+  ZX_JANJI = new Promise((ok, gagal) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/@zxing/library@0.20.0/umd/index.min.js'; s.onload = ok; s.onerror = () => { ZX_JANJI = null; gagal(new Error('pustaka kamera gagal dimuat')); }; document.head.appendChild(s); });
+  return ZX_JANJI;
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) KAM.mati(); });
+
+/* ============================ DAFTAR RESI ============================ */
+const DAFTAR = {
+  tab: 'keluar', tgl: '', req: 0,
+  buka(tab) { this.tab = tab; this.tgl = ''; tampil('daftar'); this.muat(); },
+  tanggalPilihan() { const f = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'), h = new Date(), k = new Date(Date.now() - 86400000); return [['', 'Hari ini'], [f(k), 'Kemarin']]; },
+  async muat() {
+    document.querySelectorAll('#d-tab button').forEach(b => b.classList.toggle('aktif', b.dataset.tab === this.tab));
+    $('d-tgl').hidden = this.tab === 'pending';
+    $('d-tgl').innerHTML = this.tanggalPilihan().map(([v, l]) => `<button type="button" class="${v === this.tgl ? 'aktif' : ''}" data-aksi="tgl" data-v="${v}">${l}</button>`).join('');
+    const isi = $('d-isi'), req = ++this.req; // jawaban lama (tab/tanggal sebelumnya) dibuang
+    isi.innerHTML = '<div class="daftar-kosong"><span class="skel" style="display:inline-block;width:60%;height:14px"></span></div>'; $('d-ringkas').innerHTML = '';
+    try {
+      if (this.tab === 'pending') {
+        const r = await api({ aksi: 'lihat_pending' }, 30000); if (req !== this.req) return;
+        if (!r || !r.success) throw new Error((r && r.error) || 'Gagal memuat');
+        const items = r.pendingItems || [];
+        $('d-ringkas').innerHTML = `<span><i style="background:#E0B03F"></i>${items.length} resi pending</span>`;
+        $('d-chip').lastElementChild.textContent = items.length ? items.length + ' resi pending belum dijemput kurir' : 'Tidak ada resi pending';
+        isi.innerHTML = items.length ? items.map(it => `<div class="rc pend ${it.hariPending >= 2 ? 'lama' : ''}" data-resi="${E(it.noResi)}"><div class="depan" data-aksi="detail" data-resi="${E(it.noResi)}" data-mode="keluar"><code>${E(it.noResi)}</code><span class="kanan"><span class="st dup">${E(it.hariPending)} hari</span></span><small>${E([it.kurir, it.sumber, it.noInvoice, it.batal ? 'Dibatalkan' : it.statusPesanan].filter(Boolean).join(' · '))}</small><span class="kanan"><button type="button" class="st ok" data-aksi="selesai-pending" data-resi="${E(it.noResi)}" style="border:0">Sudah dijemput</button></span></div></div>`).join('') : '<div class="daftar-kosong">Tidak ada resi pending.</div>';
+        return;
+      }
+      const r = await api({ aksi: 'lihat_resi_harian', tipe: this.tab, tanggal: this.tgl || undefined }, 30000); if (req !== this.req) return;
+      if (!r || !r.success) throw new Error((r && r.error) || 'Gagal memuat');
+      const items = (r.items || []).filter(x => !x.dihapus);
+      const rc = r.rincian;
+      $('d-chip').lastElementChild.textContent = fmt(items.length) + ' resi ' + (this.tab === 'keluar' ? 'keluar' : 'masuk') + ' ' + (this.tgl ? 'kemarin' : 'hari ini');
+      $('d-ringkas').innerHTML = `<span><i style="background:${this.tab === 'keluar' ? '#2F7D4C' : '#E07F63'}"></i>${fmt(items.length)} resi</span>${rc ? `<span>Retur ${fmt(rc.retur)}</span><span>Pembelian ${fmt(rc.pembelian)}</span>${rc.belum ? `<span>Belum terhubung ${fmt(rc.belum)}</span>` : ''}` : ''}`;
+      isi.innerHTML = items.length ? items.map(it => `<div class="rc" data-row="${E(it.row || 0)}" data-resi="${E(it.noResi)}" data-jm="${E(it.jm || '')}"><div class="aksi-geser"><button type="button" data-aksi="hapus-resi">Hapus</button></div><div class="depan" data-aksi="detail" data-resi="${E(it.noResi)}" data-jm="${E(it.jm || '')}" data-mode="${this.tab}"><code>${E(it.resiAsli || it.noResi)}</code><span class="kanan">${it.noInvoice ? `<span class="st ok">${E(it.noInvoice)}</span>` : `<span class="st ${this.tab === 'masuk' && it.jm === 'belum' ? 'info' : 'dup'}">${this.tab === 'masuk' ? ({ retur: 'Retur', pembelian: 'Pembelian', belum: 'Belum terhubung' }[it.jm] || 'Belum terhubung') : 'Belum terhubung'}</span>`}</span><small>${E([it.kurir, it.jam, it.statusPesanan].filter(Boolean).join(' · '))}</small></div></div>`).join('') : '<div class="daftar-kosong">Belum ada resi di tanggal ini.</div>';
+    } catch (e) { if (req === this.req) isi.innerHTML = `<div class="daftar-kosong">Gagal memuat: ${E(e.message)}<br><button type="button" class="st ok" style="border:0;margin-top:10px;height:30px" data-aksi="muat-daftar">Coba lagi</button></div>`; }
+  },
+  async hapus(rc) {
+    const resi = rc.dataset.resi, jm = rc.dataset.jm, row = Number(rc.dataset.row) || 0;
+    if (!confirm('Hapus resi ' + resi + ' dari daftar?')) { geserTutup(rc); return; }
+    const body = this.tab === 'masuk' && jm === 'belum' ? { aksi: 'p60_resi_belum_hapus', noResi: resi } : { aksi: 'hapus', tipe: this.tab === 'masuk' ? (jm === 'retur' ? 'retur' : 'stock') : 'keluar', row, noResi: resi };
+    rc.style.maxHeight = rc.offsetHeight + 'px'; void rc.offsetHeight; rc.classList.add('hapus');
+    try {
+      const r = await api(body, 30000); if (!r || !r.success) throw new Error((r && r.error) || 'Gagal menghapus');
+      setTimeout(() => rc.remove(), 300); toast('Resi ' + resi + ' dihapus.'); BERANDA.t = 0;
+      SCAN.sesi.forEach((v, k) => { if (v.k === kunci(resi)) SCAN.sesi.delete(k); });
+    } catch (e) { rc.classList.remove('hapus'); rc.style.maxHeight = ''; geserTutup(rc); toast(e.message, 'err'); }
+  },
+  async selesaiPending(resi, btn) {
+    btn.disabled = true;
+    try { const r = await api({ aksi: 'tandai_pending', noResi: resi }, 30000); if (!r || !r.success) throw new Error((r && r.error) || 'Gagal'); toast('Pending ' + resi + ' diselesaikan.'); BERANDA.t = 0; this.muat(); }
+    catch (e) { btn.disabled = false; toast(e.message, 'err'); }
+  }
+};
+/* geser kiri baris daftar -> tombol Hapus (batal bila kurang jauh) */
+const GESER = { el: null, x0: 0, y0: 0, dx: 0, aktif: false };
+function geserTutup(rc) { if (!rc) return; const d = rc.querySelector('.depan'); if (d) d.style.transform = ''; rc.classList.remove('terbuka'); }
+document.addEventListener('pointerdown', e => {
+  const rc = e.target.closest && e.target.closest('#d-isi .rc'); if (!rc || !rc.querySelector('.aksi-geser') || e.target.closest('button')) return;
+  document.querySelectorAll('#d-isi .rc.terbuka').forEach(x => { if (x !== rc) geserTutup(x); });
+  Object.assign(GESER, { el: rc, x0: e.clientX, y0: e.clientY, dx: 0, aktif: false });
+});
+document.addEventListener('pointermove', e => {
+  const g = GESER; if (!g.el) return;
+  const dx = e.clientX - g.x0, dy = e.clientY - g.y0;
+  if (!g.aktif) { if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) { g.aktif = true; g.el.classList.add('geser'); } else if (Math.abs(dy) > 10) { g.el = null; return; } else return; }
+  const buka = g.el.classList.contains('terbuka') ? -96 : 0;
+  g.dx = Math.max(-120, Math.min(0, buka + dx));
+  g.el.querySelector('.depan').style.transform = `translateX(${g.dx}px)`;
+});
+document.addEventListener('pointerup', () => {
+  const g = GESER; if (!g.el) return;
+  const rc = g.el; g.el = null; rc.classList.remove('geser');
+  if (!g.aktif) return;
+  g.abaikanKlikSampai = Date.now() + 350; // jari menggeser bukan mengetuk -> jangan buka detail
+  if (g.dx < -48) { rc.classList.add('terbuka'); rc.querySelector('.depan').style.transform = 'translateX(-96px)'; } else geserTutup(rc);
+});
+
+/* ============================ MODUL LENGKAP (iframe, dimuat sekali) ============================
+   Memo gudang, checklist barang masuk & pesanan manual memakai modul lama yang lengkap (index.html?modul=...) di dalam
+   bingkai - dimuat SEKALI lalu dipakai ulang (buka berikutnya instan). Bingkai tidak memuat Owner Dashboard. */
+const MODUL = {
+  frame: null, siap: false, tunggu: null, judul: { memo: 'Memo gudang', checklist: 'Checklist barang masuk', pesanan: 'Pesanan manual' }, timer: 0,
+  buka(nama, inv) {
+    this.asal = VIEW.aktif === 'memo' ? 'memo' : 'beranda'; this.inv = inv || '';
+    if (nama === 'checklist' && !izin('mintaStock')) { toast('Akun ini tidak punya izin checklist barang masuk.', 'peringatan'); return; }
+    if (nama === 'memo' && !(izin('mintaStock') || izin('scanResiMasuk'))) { toast('Akun ini tidak punya izin memo gudang.', 'peringatan'); return; }
+    KAM.mati(); tutupLembar();
+    $('modul-judul').textContent = this.judul[nama] || 'Modul'; $('modul').hidden = false;
+    try { if (!(history.state && history.state.gd)) history.pushState({ gd: 'modul' }, ''); } catch (e) { }
+    if (this.frame && this.siap) { this.frame.contentWindow.postMessage({ p162: 'buka', modul: nama, inv: this.inv }, '/'); return; }
+    this.tunggu = nama; $('modul-muat').hidden = false; $('modul-ulang').hidden = true; $('modul-muat-teks').textContent = 'Membuka ' + (this.judul[nama] || 'modul').toLowerCase() + '…';
+    if (!this.frame) {
+      const f = document.createElement('iframe'); f.title = 'Modul gudang'; f.allow = 'camera; clipboard-write';
+      f.src = 'index.html?app=gudang&modul=' + encodeURIComponent(nama) + (this.inv ? '&inv=' + encodeURIComponent(this.inv) : ''); $('modul').appendChild(f); this.frame = f;
+    }
+    const pesan = ['Membuka modul…', 'Menyiapkan data gudang…', 'Sedikit lagi…'];
+    let i = 0; clearInterval(this.timer);
+    this.timer = setInterval(() => { i++; if (i < pesan.length) $('modul-muat-teks').textContent = pesan[i]; else if (i >= 6) { $('modul-muat-teks').textContent = 'Sinyal lambat - modul masih dimuat.'; $('modul-ulang').hidden = false; } }, 2500);
+  },
+  tutup(dariRiwayat) { if ($('modul').hidden) return; $('modul').hidden = true; clearInterval(this.timer); if (this.asal === 'memo') { tampil('memo', dariRiwayat); MEMO.muat(true); } else { tampil('beranda', dariRiwayat); BERANDA.muat(true); } },
+  ulang() { if (this.frame) { this.frame.remove(); this.frame = null; this.siap = false; } this.buka(this.tunggu || 'memo'); }
+};
+window.addEventListener('popstate', () => {
+  if (!$('lembar').hidden) { tutupLembar(); }
+  if (!$('modul').hidden) MODUL.tutup(true); else if (VIEW.aktif !== 'beranda') tampil('beranda', true);
+});
+window.addEventListener('message', e => {
+  if (!e.data || !e.data.p162 || !MODUL.frame || e.source !== MODUL.frame.contentWindow) return;
+  if (e.data.p162 === 'siap') { MODUL.siap = true; $('modul-muat').hidden = true; clearInterval(MODUL.timer); if (MODUL.tunggu && e.data.modul !== MODUL.tunggu) MODUL.frame.contentWindow.postMessage({ p162: 'buka', modul: MODUL.tunggu, inv: MODUL.inv }, '/'); MODUL.tunggu = null; }
+  else if (e.data.p162 === 'tutup') MODUL.tutup();
+  else if (e.data.p162 === 'login') keLogin();
+});
+
+/* ============================ EVENT: SATU delegasi untuk semua tombol ============================ */
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-aksi]');
+  if (!e.target.closest('#menu-akun') && !e.target.closest('#akun-btn')) menuAkun(false);
+  if (!e.target.closest('#panel-tema') && !e.target.closest('#tema-btn')) { if (!$('panel-tema').hidden) TEMA.panel(false); }
+  if (!t) return;
+  const a = t.dataset.aksi, [jenis, arg] = a.split(':');
+  if (jenis === 'beranda') { tutupLembar(); tampil('beranda'); }
+  else if (jenis === 'lembar') { arg === 'scan' ? lembarScan() : arg === 'resi' ? lembarResi() : lembarLain(); }
+  else if (jenis === 'tutup-lembar') tutupLembar();
+  else if (jenis === 'detail') {
+    if (GESER.abaikanKlikSampai > Date.now()) return;
+    const rc = t.closest('.rc'); if (rc && rc.classList.contains('terbuka')) { geserTutup(rc); return; }
+    DETAIL.buka(t.dataset.resi, t.dataset.jm, t.dataset.mode);
+  }
+  else if (jenis === 'hub-buka') DETAIL.hub(t.dataset.resi);
+  else if (jenis === 'salin-resi') { const r = t.dataset.resi; (navigator.clipboard ? navigator.clipboard.writeText(r) : Promise.reject()).then(() => toast('No resi disalin.')).catch(() => prompt('Salin no resi:', r)); }
+  else if (jenis === 'scan') { tutupLembar(); SCAN.mulai(arg); }
+  else if (jenis === 'daftar') { tutupLembar(); if (arg === 'pending' && !izin('scanResiKeluar')) return toast('Akun ini tidak punya izin resi pending.', 'peringatan'); DAFTAR.buka(arg); }
+  else if (jenis === 'modul') MODUL.buka(arg);
+  else if (jenis === 'tutup-modul') MODUL.tutup();
+  else if (jenis === 'muat-ulang-modul') MODUL.ulang();
+  else if (jenis === 'hubungkan') { const it = SCAN.riwayat.find(x => x.id === Number(t.dataset.id)); const i = $('s-hub-' + t.dataset.id); if (it && i) SCAN.hubungkan(it, i.value); }
+  else if (jenis === 'ulang') SCAN.ulang(Number(t.dataset.id));
+  else if (jenis === 'ubah-resi') { const it = SCAN.riwayat.find(x => x.id === Number(t.dataset.id)); if (it) SCAN.ubahResi(it); }
+  else if (jenis === 'tgl') { DAFTAR.tgl = t.dataset.v; DAFTAR.muat(); }
+  else if (jenis === 'muat-daftar') DAFTAR.muat();
+  else if (jenis === 'kam-tutup') KAM.mati();
+  else if (jenis === 'memo') { tutupLembar(); MEMO.buka(); }
+  else if (jenis === 'memo-tab') { MEMO.tab = t.dataset.tab; MEMO.render(); window.scrollTo(0, 0); }
+  else if (jenis === 'memo-muat') MEMO.muat(true);
+  else if (jenis === 'memo-cek') { tutupLembar(); MODUL.buka('checklist', t.dataset.inv); }
+  else if (jenis === 'memo-inv') MEMO.detailInvoice(t.dataset.inv);
+  else if (jenis === 'memo-detail') MEMO.detailMemo(t.dataset.memo);
+  else if (jenis === 'kirim-ulang') { SCAN.coba = 0; clearTimeout(SCAN.timerUlang); SCAN.timerUlang = 0; SCAN.pompa(); }
+  else if (jenis === 'segar-harus') SCAN.siapkanPeta(true).then(() => SCAN.renderHarus());
+  else if (jenis === 'lihat-daftar') { if (SCAN.mode === 'pending') DAFTAR.buka('pending'); else DAFTAR.buka(SCAN.mode); }
+  else if (jenis === 'hapus-resi') DAFTAR.hapus(t.closest('.rc'));
+  else if (jenis === 'selesai-pending') DAFTAR.selesaiPending(t.dataset.resi, t);
+  else if (jenis === 'logout') { if (!confirm('Keluar dari akun ini?')) return; try { localStorage.removeItem('trg_user'); } catch (er) { } keLogin(); }
+  else if (jenis === 'muat-ulang') { menuAkun(false); BERANDA.muat(true); SCAN.siapkanPeta(true); toast('Data diperbarui.'); }
+  else if (jenis === 'dasbor') { menuAkun(false); KAM.mati(); try { sessionStorage.removeItem('p147_app'); } catch (er) { } location.href = 'index.html'; }
+  else if (jenis === 'pasang') { menuAkun(false); lembarPasang(); }
+  else if (jenis === 'pasang-sekarang') pasangSekarang();
+  else if (jenis === 'pasang-tutup') { try { localStorage.setItem('gd_pwa_saran', 'tutup'); } catch (er) { } $('b-pasang').hidden = true; toast('Bisa dipasang kapan saja dari Lainnya > Pasang aplikasi.'); }
+  else if (jenis === 'salin-link') { const l = t.dataset.link; (navigator.clipboard ? navigator.clipboard.writeText(l) : Promise.reject()).then(() => toast('Link disalin - tempel di browser lain.')).catch(() => { prompt('Salin link ini:', l); }); }
+  else if (jenis === 'bagi-link') { try { navigator.share({ title: 'synctoko Gudang', text: 'Pasang aplikasi synctoko Gudang:', url: t.dataset.link }); } catch (er) { } }
+});
+$('d-tab').addEventListener('click', e => { const b = e.target.closest('button[data-tab]'); if (!b) return; DAFTAR.tab = b.dataset.tab; DAFTAR.tgl = ''; DAFTAR.muat(); });
+$('akun-btn').addEventListener('click', () => { TEMA.panel(false); menuAkun(); });
+$('tema-btn').addEventListener('click', () => TEMA.panel());
+$('panel-tema').addEventListener('click', e => { const b = e.target.closest('[data-tema]'); if (b) TEMA.pilih(b.dataset.tema); });
+$('logo').addEventListener('click', () => { tutupLembar(); tampil('beranda'); });
+$('s-kam').addEventListener('click', () => KAM.sakelar());
+$('s-flash').addEventListener('click', () => KAM.gantiFlash());
+document.addEventListener('submit', e => { const f = e.target.closest && e.target.closest('.det-hub'); if (!f) return; e.preventDefault(); DETAIL.hubungkan(f.dataset.resi, $('det-hub-id').value); });
+$('m-cari').addEventListener('input', () => MEMO.render());
+$('s-form').addEventListener('submit', e => { e.preventDefault(); const i = $('s-input'), v = i.value; i.value = ''; SCAN.terima(v, 'ketik'); i.focus({ preventScroll: true }); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { tutupLembar(); menuAkun(false); TEMA.panel(false); } });
+$('s-hasil').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id && e.target.id.indexOf('s-hub-') === 0) { e.preventDefault(); const id = Number(e.target.id.slice(6)), it = SCAN.riwayat.find(x => x.id === id); if (it) SCAN.hubungkan(it, e.target.value); } });
+
+/* ============================ MULAI ============================ */
+if (USER && USER.sessionToken) {
+  $('akun-nama').textContent = labelAkun();
+  jalankanJam(); setInterval(jalankanJam, 15000);
+  TEMA.pasang(false); MEMO.awal(); BERANDA.awal(); tampil('beranda'); lampu(); KAM.renderFlash();
+  SCAN.pulihkan();
+  (function () {
+    const h = decodeURIComponent(location.hash.slice(1)); if (!h) return;
+    try { history.replaceState({ gd: '' }, '', location.pathname + location.search); } catch (e) { }
+    const [j, a] = h.split(':');
+    if (j === 'scan' && /^(keluar|masuk|pending)$/.test(a)) SCAN.mulai(a); else if (j === 'modul' && /^(memo|checklist|pesanan)$/.test(a)) MODUL.buka(a); else if (j === 'daftar' && /^(keluar|masuk|pending)$/.test(a)) DAFTAR.buka(a);
+  })();
+  // izin terbaru dari server (Owner bisa mengubah izin staf kapan saja)
+  api({ aksi: 'cek_status_staff' }, 20000).then(r => {
+    if (!r || !r.success) return;
+    if (r.aktif === false) { toast('Akun ini dinonaktifkan Owner.', 'err'); return; }
+    USER = Object.assign({}, USER, { role: r.role || USER.role, izin: r.izin || USER.izin, isOwner: r.isOwner !== undefined ? r.isOwner : USER.isOwner, nama: r.nama || USER.nama });
+    try { localStorage.setItem('trg_user', JSON.stringify(USER)); } catch (e) { }
+    $('akun-nama').textContent = labelAkun(); if (VIEW.aktif === 'beranda') BERANDA.render();
+  }).catch(() => { });
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
+  window.GUDANG = { VERSI, SCAN, BERANDA, DAFTAR, MODUL, KAM, TEMA, DETAIL, MEMO, api };
+}
+</script>
+</body>
+</html>
